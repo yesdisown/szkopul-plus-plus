@@ -1,0 +1,874 @@
+/* szkopul++ — injected styles for https://szkopul.edu.pl */
+
+/* Hide Szkopuł's original home while our layout is being prepared. */
+html.szkpp-home-pending .container.body,
+html.szkpp-home-pending .szkopul-dashboard__container.body,
+html.szkpp-home-pending #szkopul-contact-form-open-div {
+  display: none !important;
+}
+
+/* =====================================================================
+   Home page shell: full-height layout built around Szkopuł's own navbar
+   and footer. Only .container.body is replaced by the content script.
+   ===================================================================== */
+
+body.szkpp-home-page {
+  padding-top: 50px;
+  padding-bottom: 60px;
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+body.szkpp-home-page .wrapper {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+body.szkpp-home-page .szkpp-home-container {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+body.szkpp-home-page #szkopul-contact-form-open-div {
+  display: none;
+}
+
+/* ---------- Grid ---------- */
+
+.szkpp-home {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.szkpp-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr) 280px;
+  grid-template-areas: "contests center todo";
+  column-gap: 24px;
+  row-gap: 24px;
+  align-items: stretch;
+}
+
+.szkpp-contests { grid-area: contests; }
+.szkpp-todo { grid-area: todo; }
+.szkpp-contests,
+.szkpp-todo {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.szkpp-center {
+  grid-area: center;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 44px;
+}
+
+/* ---------- Cards (Szkopuł sidebar look) ---------- */
+
+.szkpp-card {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.szkpp-card .card-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+}
+
+.szkpp-card .card-title {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.szkpp-card .szkpp-contest-list,
+.szkpp-card .szkpp-todo-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.szkpp-home .szkpp-list-msg,
+.szkpp-home .szkpp-todo-empty {
+  color: inherit;
+  opacity: 0.65;
+  font-size: 14px;
+}
+
+/* ---------- Contests ---------- */
+
+.szkpp-home .szkpp-contest-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px 0 0;
+}
+
+.szkpp-home .szkpp-contest-link {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 8px 0 8px 16px;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.szkpp-home .szkpp-contest-link:hover,
+.szkpp-home .szkpp-contest-link:focus {
+  color: inherit;
+  text-decoration: none;
+}
+
+.szkpp-home .szkpp-pin {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.12s ease;
+}
+
+.szkpp-home .szkpp-contest-item:hover .szkpp-pin,
+.szkpp-home .szkpp-contest-item:focus-within .szkpp-pin,
+.szkpp-home .szkpp-contest-item.is-pinned .szkpp-pin {
+  opacity: 0.85;
+}
+
+.szkpp-home .szkpp-pin:hover,
+.szkpp-home .szkpp-pin:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .szkpp-home .szkpp-pin { opacity: 0.45; }
+  .szkpp-home .szkpp-contest-item.is-pinned .szkpp-pin { opacity: 0.85; }
+}
+
+/* ---------- Todo ---------- */
+
+.szkpp-home .szkpp-todo-count {
+  font-size: 13px;
+  line-height: 20px;
+  color: inherit;
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.szkpp-home .szkpp-todo-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px 8px 16px;
+}
+
+.szkpp-home .szkpp-todo-status-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 20px;
+  margin-top: 1px;
+  color: inherit;
+  opacity: 0.55;
+}
+
+.szkpp-home .szkpp-todo-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.szkpp-home .szkpp-todo-name {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.szkpp-todo-name:hover,
+a.szkpp-todo-name:focus {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.szkpp-home .szkpp-todo-pill {
+  margin-left: 6px;
+  font-weight: 500;
+  vertical-align: 1px;
+}
+
+.szkpp-home .szkpp-todo-item.is-solved .szkpp-todo-name {
+  color: inherit;
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.szkpp-home .szkpp-todo-item.is-solved .szkpp-todo-status-icon {
+  color: #198754;
+  opacity: 1;
+}
+
+.szkpp-home .szkpp-todo-item.is-attempted .szkpp-todo-status-icon {
+  color: #b45309;
+  opacity: 1;
+}
+
+.szkpp-home .szkpp-todo-remove {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin-top: -1px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.szkpp-home .szkpp-todo-item:hover .szkpp-todo-remove,
+.szkpp-home .szkpp-todo-remove:focus-visible {
+  opacity: 0.75;
+}
+
+.szkpp-home .szkpp-todo-remove:hover {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .szkpp-home .szkpp-todo-remove { opacity: 0.45; }
+}
+
+.szkpp-home .szkpp-todo-actions {
+  flex: 0 0 auto;
+  display: flex;
+  border-top: 1px solid rgba(0, 0, 0, 0.125);
+}
+
+.szkpp-home .szkpp-todo-action {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 42px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0.8;
+  transition: background-color 0.12s ease, opacity 0.12s ease;
+}
+
+.szkpp-home .szkpp-todo-action + .szkpp-todo-action {
+  border-left: 1px solid rgba(0, 0, 0, 0.125);
+}
+
+.szkpp-home .szkpp-todo-action:hover:not(:disabled) {
+  background-color: rgba(0, 0, 0, 0.04);
+  opacity: 1;
+}
+
+.szkpp-home .szkpp-todo-action:focus-visible {
+  outline: 2px solid #0d6efd;
+  outline-offset: -2px;
+  opacity: 1;
+}
+
+.szkpp-home .szkpp-todo-action:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.szkpp-home .szkpp-todo-action svg {
+  flex: 0 0 auto;
+}
+
+/* ---------- Center: big logo above heatmap ---------- */
+
+.szkpp-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  min-width: 0;
+}
+
+.szkpp-search {
+  position: relative;
+  width: min(540px, 100%);
+  min-width: 0;
+}
+
+.szkpp-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  color: inherit;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.szkpp-search .szkpp-search-input {
+  width: 100%;
+  height: 40px;
+  padding: 8px 64px 8px 38px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.szkpp-search-kbd {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  z-index: 2;
+  display: inline-block;
+  padding: 2px 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 1.2;
+  opacity: 0.5;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.szkpp-search .szkpp-search-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: block;
+  max-height: min(336px, 50vh);
+  overflow-y: auto;
+  border-radius: 6px;
+}
+
+.szkpp-search .szkpp-search-panel[hidden] {
+  display: none !important;
+}
+
+.szkpp-search .szkpp-search-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.szkpp-search-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.szkpp-search-kind {
+  flex: none;
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+
+.szkpp-search-empty {
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0.65;
+}
+
+
+.szkpp-brand {
+  display: inline-block;
+  line-height: 0;
+}
+
+.szkpp-brand:hover,
+.szkpp-brand:focus {
+  text-decoration: none;
+}
+
+.szkpp-brand img {
+  display: block;
+  height: 200px;
+  width: auto;
+  max-width: 100%;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-brand img {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+.szkpp-activity {
+  width: 100%;
+  min-width: 0;
+  --cell: 11px;
+  --gap: 3px;
+  --daycol: 26px;
+  --daygap: 8px;
+}
+
+.szkpp-hm-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  padding-bottom: 2px;
+}
+
+.szkpp-hm-inner {
+  width: fit-content;
+  margin: 0 auto;
+}
+
+.szkpp-hm-months {
+  display: grid;
+  grid-template-columns: repeat(53, var(--cell));
+  column-gap: var(--gap);
+  height: 16px;
+  margin-left: calc(var(--daycol) + var(--daygap));
+  margin-bottom: 6px;
+}
+
+.szkpp-hm-months span {
+  grid-row: 1;
+  font-size: 11px;
+  line-height: 16px;
+  color: inherit;
+  opacity: 0.65;
+  white-space: nowrap;
+}
+
+.szkpp-hm-body {
+  display: grid;
+  grid-template-columns: var(--daycol) auto;
+  column-gap: var(--daygap);
+}
+
+.szkpp-hm-days {
+  position: relative;
+  height: calc(7 * var(--cell) + 6 * var(--gap));
+  font-size: 11px;
+  line-height: var(--cell);
+  color: inherit;
+  opacity: 0.65;
+}
+
+.szkpp-hm-days span {
+  position: absolute;
+  left: 0;
+  white-space: nowrap;
+}
+
+.szkpp-hm-grid {
+  display: grid;
+  grid-template-rows: repeat(7, var(--cell));
+  grid-auto-flow: column;
+  grid-auto-columns: var(--cell);
+  gap: var(--gap);
+  width: max-content;
+}
+
+.szkpp-cell {
+  display: block;
+  width: var(--cell);
+  height: var(--cell);
+  border-radius: 2px;
+  background-color: #ebedf0;
+}
+
+.szkpp-cell.l1 { background-color: #9be9a8; }
+.szkpp-cell.l2 { background-color: #40c463; }
+.szkpp-cell.l3 { background-color: #30a14e; }
+.szkpp-cell.l4 { background-color: #216e39; }
+.szkpp-cell.future { background-color: transparent; }
+
+.szkpp-hm-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 14px;
+  padding-left: calc(var(--daycol) + var(--daygap));
+  font-size: 12px;
+  line-height: 16px;
+  color: inherit;
+}
+
+.szkpp-hm-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 16px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.szkpp-hm-stats > span {
+  white-space: nowrap;
+}
+
+.szkpp-hm-stats strong {
+  font-weight: 600;
+  opacity: 1;
+}
+
+.szkpp-hm-legend {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.szkpp-hm-legend i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.szkpp-hm-less { margin-right: 4px; }
+.szkpp-hm-more { margin-left: 4px; }
+
+.szkpp-sw0 { background-color: #ebedf0; }
+.szkpp-sw1 { background-color: #9be9a8; }
+.szkpp-sw2 { background-color: #40c463; }
+.szkpp-sw3 { background-color: #30a14e; }
+.szkpp-sw4 { background-color: #216e39; }
+
+/* Desktop keeps the start page within one viewport; columns scroll inside. */
+@media (min-width: 1280px) {
+  body.szkpp-home-page {
+    height: 100vh;
+  }
+}
+
+/* ---------- Responsive: laptop ---------- */
+
+@media (max-width: 1439.98px) and (min-width: 1366px) {
+  .szkpp-grid {
+    padding: 20px;
+    grid-template-columns: 248px minmax(0, 1fr) 248px;
+    column-gap: 20px;
+    row-gap: 20px;
+  }
+  .szkpp-center { gap: 36px; }
+  .szkpp-brand img { height: 184px; }
+  .szkpp-card .szkpp-contest-list,
+  .szkpp-card .szkpp-todo-list { font-size: 14px; }
+}
+
+@media (max-width: 1365.98px) and (min-width: 1280px) {
+  .szkpp-grid {
+    padding: 16px;
+    grid-template-columns: 240px minmax(0, 1fr) 240px;
+    column-gap: 16px;
+    row-gap: 16px;
+  }
+  .szkpp-center { gap: 32px; }
+  .szkpp-brand img { height: 168px; }
+  .szkpp-activity { --cell: 10px; --daycol: 24px; }
+  .szkpp-card .szkpp-contest-list,
+  .szkpp-card .szkpp-todo-list { font-size: 14px; }
+}
+
+/* ---------- Responsive: stacked ---------- */
+
+@media (max-width: 1279.98px) {
+  .szkpp-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "center center"
+      "contests todo";
+    column-gap: 24px;
+    row-gap: 32px;
+    padding: 32px 32px 40px;
+    max-width: 1100px;
+  }
+  .szkpp-center { gap: 32px; }
+  .szkpp-brand img { height: 184px; }
+  .szkpp-card { height: auto; }
+  .szkpp-card .szkpp-contest-list { max-height: 420px; }
+}
+
+@media (max-width: 900px) {
+  .szkpp-activity { --cell: 10px; --daycol: 24px; }
+}
+
+@media (min-width: 768px) and (max-width: 900px) {
+  .szkpp-activity { --cell: 9px; }
+}
+
+/* ---------- Responsive: mobile ---------- */
+
+@media (max-width: 767.98px) {
+  .szkpp-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "center"
+      "contests"
+      "todo";
+    row-gap: 24px;
+    column-gap: 0;
+    padding: 24px 16px 32px;
+  }
+  .szkpp-center { gap: 28px; }
+  .szkpp-hero { gap: 16px; }
+  .szkpp-search .szkpp-search-input { font-size: 16px; }
+  .szkpp-search-kbd { display: none; }
+  .szkpp-search .szkpp-search-input { padding-right: 12px; }
+  .szkpp-brand img { height: clamp(64px, 26vw, 104px); }
+  .szkpp-hm-foot { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .szkpp-card .szkpp-contest-list { max-height: 50vh; }
+}
+
+/* =====================================================================
+   Task list / task page additions
+   ===================================================================== */
+
+.szkpp-todo-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 0 0 0 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  vertical-align: middle;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.szkpp-todo-toggle svg {
+  flex: 0 0 auto;
+}
+
+tr:hover .szkpp-todo-toggle,
+tr:focus-within .szkpp-todo-toggle,
+.szkpp-todo-toggle:focus-visible,
+.szkpp-todo-toggle.is-added {
+  opacity: 0.6;
+}
+
+.szkpp-todo-toggle.is-added {
+  color: #198754;
+}
+
+.szkpp-todo-toggle:hover {
+  opacity: 1;
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
+.szkpp-todo-toggle:focus-visible {
+  opacity: 1;
+  outline: 2px solid #0d6efd;
+  outline-offset: 1px;
+}
+
+@media (hover: none) {
+  .szkpp-todo-toggle { opacity: 0.4; }
+  .szkpp-todo-toggle.is-added { opacity: 0.7; }
+}
+
+.szkpp-problem-title {
+  position: relative;
+  padding-left: 36px;
+  padding-right: 36px;
+}
+
+.szkpp-problem-title .szkpp-task-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  transform: translateY(-50%);
+  opacity: 0.55;
+}
+
+.szkpp-problem-title .szkpp-task-toggle.is-added {
+  opacity: 0.85;
+}
+
+.szkpp-problem-title .szkpp-task-toggle:hover {
+  opacity: 1;
+}
+
+@media (max-width: 767.98px) {
+  .szkpp-problem-title {
+    flex-wrap: wrap;
+    column-gap: 12px;
+    row-gap: 8px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .szkpp-problem-title .szkpp-task-toggle {
+    position: static;
+    transform: none;
+    align-self: center;
+    opacity: 0.6;
+  }
+
+  .szkpp-problem-title .szkpp-task-toggle.is-added {
+    opacity: 0.9;
+  }
+}
+
+/* Problemset list: result pills and "only unsolved" filter */
+
+.szkpp-problem-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.szkpp-problem-status:empty {
+  display: none;
+}
+
+.szkpp-problem-status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.szkpp-problem-status-icon.is-solved {
+  color: #198754;
+}
+
+.szkpp-problem-status-icon.is-attempted {
+  color: #b45309;
+}
+
+
+/* Focused task row, opened from a todo item */
+
+.table tbody tr.szkpp-focused-task > td {
+  background-color: #dbeafe;
+}
+
+.table.table-striped > tbody > tr.szkpp-focused-task:nth-of-type(odd) > td {
+  background-color: #dbeafe;
+}
+
+.table tbody tr.szkpp-focused-task > td:first-child {
+  box-shadow: inset 3px 0 0 #0d6efd;
+}
+
+tr.szkpp-focused-task:target {
+  outline: none;
+  animation: none !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+tr.szkpp-focused-task {
+  outline: none;
+}
+
+/* =====================================================================
+   Dark mode overrides for colors that do not come from Szkopuł's own
+   stylesheet (Dark Reader sets data-darkreader-scheme on <html>).
+   ===================================================================== */
+
+html[data-darkreader-scheme="dark"] .szkpp-cell { background-color: #2d333b; }
+html[data-darkreader-scheme="dark"] .szkpp-cell.l1 { background-color: #0e4429; }
+html[data-darkreader-scheme="dark"] .szkpp-cell.l2 { background-color: #006d32; }
+html[data-darkreader-scheme="dark"] .szkpp-cell.l3 { background-color: #26a641; }
+html[data-darkreader-scheme="dark"] .szkpp-cell.l4 { background-color: #39d353; }
+html[data-darkreader-scheme="dark"] .szkpp-cell.future { background-color: transparent; }
+html[data-darkreader-scheme="dark"] .szkpp-sw0 { background-color: #2d333b; }
+html[data-darkreader-scheme="dark"] .szkpp-sw1 { background-color: #0e4429; }
+html[data-darkreader-scheme="dark"] .szkpp-sw2 { background-color: #006d32; }
+html[data-darkreader-scheme="dark"] .szkpp-sw3 { background-color: #26a641; }
+html[data-darkreader-scheme="dark"] .szkpp-sw4 { background-color: #39d353; }
+html[data-darkreader-scheme="dark"] .szkpp-home .szkpp-todo-actions { border-top-color: #383d3f; }
+html[data-darkreader-scheme="dark"] .szkpp-home .szkpp-todo-action + .szkpp-todo-action { border-left-color: #383d3f; }
+html[data-darkreader-scheme="dark"] .szkpp-home .szkpp-todo-action:hover:not(:disabled) { background-color: rgba(255, 255, 255, 0.06); }
+html[data-darkreader-scheme="dark"] .szkpp-home .szkpp-todo-item.is-solved .szkpp-todo-status-icon { color: #75b798; }
+html[data-darkreader-scheme="dark"] .szkpp-home .szkpp-todo-item.is-attempted .szkpp-todo-status-icon { color: #e6b566; }
+html[data-darkreader-scheme="dark"] .szkpp-todo-toggle.is-added { color: #75b798; }
+html[data-darkreader-scheme="dark"] .szkpp-todo-toggle:hover { background-color: rgba(255, 255, 255, 0.08); }
+html[data-darkreader-scheme="dark"] .szkpp-problem-status-icon.is-solved { color: #75b798; }
+html[data-darkreader-scheme="dark"] .szkpp-problem-status-icon.is-attempted { color: #e6b566; }
+html[data-darkreader-scheme="dark"] .table tbody tr.szkpp-focused-task > td,
+html[data-darkreader-scheme="dark"] .table.table-striped > tbody > tr.szkpp-focused-task:nth-of-type(odd) > td {
+  background-color: rgba(47, 134, 224, 0.22);
+}
+html[data-darkreader-scheme="dark"] .table tbody tr.szkpp-focused-task > td:first-child {
+  box-shadow: inset 3px 0 0 #7bbefe;
+}

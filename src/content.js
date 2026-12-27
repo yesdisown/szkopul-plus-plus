@@ -1,0 +1,1329 @@
+/* szkopul++ — content script for https://szkopul.edu.pl */
+(function () {
+  'use strict';
+
+  const SPP = globalThis.SzkopulPP;
+  if (!SPP) return;
+
+  const IS_HOME = location.pathname === '/';
+  let pendingFallback = 0;
+  if (IS_HOME) {
+    const markPending = () => {
+      const root = document.documentElement;
+      if (!root) return false;
+      root.classList.add('szkpp-home-pending');
+      return true;
+    };
+    if (!markPending()) {
+      const observer = new MutationObserver(() => {
+        if (markPending()) observer.disconnect();
+      });
+      observer.observe(document, { childList: true });
+    }
+    pendingFallback = window.setTimeout(() => {
+      document.documentElement.classList.remove('szkpp-home-pending');
+    }, 4000);
+  }
+
+  const PIN_ICON =
+    '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4.146.146A.5.5 0 0 1 4.5 0h7a.5.5 0 0 1 .5.5c0 .68-.342 1.174-.646 1.479-.126.125-.25.224-.354.298v4.431l.078.048c.203.127.476.314.751.555C12.36 7.775 13 8.527 13 9.5a.5.5 0 0 1-.5.5h-4v4.5c0 .276-.224 1.5-.5 1.5s-.5-1.224-.5-1.5V10h-4a.5.5 0 0 1-.5-.5c0-.973.64-1.725 1.17-2.189A6 6 0 0 1 5 6.708V2.277a3 3 0 0 1-.354-.298C4.342 1.674 4 1.179 4 .5a.5.5 0 0 1 .146-.354z"/></svg>';
+  const PLUS_ICON =
+    '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 2a.75.75 0 0 1 .75.75v4.5h4.5a.75.75 0 0 1 0 1.5h-4.5v4.5a.75.75 0 0 1-1.5 0v-4.5h-4.5a.75.75 0 0 1 0-1.5h4.5v-4.5A.75.75 0 0 1 8 2z"/></svg>';
+  const CHECK_ICON =
+    '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path fill="currentColor" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-6.5 6.5a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 1 1 1.06-1.06L6.75 10.19l5.97-5.97a.75.75 0 0 1 1.06 0z"/></svg>';
+  const SHUFFLE_ICON =
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M0 3.5A.5.5 0 0 1 .5 3H1c2.202 0 3.827 1.24 4.874 2.418.49.552.865 1.102 1.126 1.532.26-.43.636-.98 1.126-1.532C9.173 4.24 10.798 3 13 3v1c-1.798 0-3.173 1.01-4.126 2.082A9.6 9.6 0 0 0 7.556 8a9.6 9.6 0 0 0 1.317 1.918C9.828 10.99 11.204 12 13 12v1c-2.202 0-3.827-1.24-4.874-2.418A10.6 10.6 0 0 1 7 9.05c-.26.43-.636.98-1.126 1.532C4.827 11.76 3.202 13 1 13H.5a.5.5 0 0 1 0-1H1c1.798 0 3.173-1.01 4.126-2.082A9.6 9.6 0 0 0 6.444 8a9.6 9.6 0 0 0-1.317-1.918C4.172 5.01 2.796 4 1 4H.5a.5.5 0 0 1-.5-.5m13 2.466V1.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384l-2.36 1.966a.25.25 0 0 1-.41-.192m0 9v-3.932a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384l-2.36 1.966a.25.25 0 0 1-.41-.192"/></svg>';
+  const STATUS_SOLVED_ICON =
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M5.1 8.2l2 2 3.8-4.2"/></svg>';
+  const STATUS_ATTEMPTED_ICON =
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="currentColor" d="M8 4.6a3.4 3.4 0 0 1 0 6.8z"/></svg>';
+  const STATUS_TODO_ICON =
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+  const TRASH_ICON =
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 1h4a1 1 0 0 1 1 1v1h3v1.5h-1l-.6 9.6A1.5 1.5 0 0 1 10.9 15.5H5.1a1.5 1.5 0 0 1-1.5-1.4L3 4.5H2V3h3V2a1 1 0 0 1 1-1m0 1.5V3h4V2.5zM5 6v6.5h1V6zm2.5 0v6.5h1V6zm2.5 0v6.5h1V6z"/></svg>';
+  const SEARCH_ICON =
+    '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.742 10.344a6.5 6.5 0 1 0-1.398 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/></svg>';
+
+  const state = {
+    pins: [],
+    todo: [],
+    contests: [],
+    contestsLoaded: false,
+  };
+  const taskMeta = new Map();
+  const heatCells = new Map();
+  const FULL_REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
+  const ACTIVITY_VERSION = 3;
+  let activity = { user: '', submissions: {}, complete: false, fullRefreshAt: 0, loaded: false };
+  let activitySyncing = false;
+  let renderTodoHook = null;
+  let problemStatusEntries = [];
+
+  function clean(text) {
+    return (text || '').replace(/\s+/g, ' ').trim();
+  }
+
+  function cleanTaskTitle(text) {
+    const s = clean(text);
+    const stripped = s.replace(/\s*\([^()]+\)\s*$/, '').trim();
+    return stripped || s;
+  }
+
+  function parseTaskUrl(pathname) {
+    let m = pathname.match(/^\/c\/([^/]+)\/p\/([^/]+)\/?$/);
+    if (m) {
+      return { type: 'contest', slug: decodeURIComponent(m[1]), code: decodeURIComponent(m[2]) };
+    }
+    m = pathname.match(/^\/problemset\/problem\/([^/]+)(?:\/|$)/);
+    if (m) {
+      return { type: 'problemset', key: decodeURIComponent(m[1]) };
+    }
+    return null;
+  }
+
+  function todoHref(item) {
+    if (item.contestSlug && item.code) {
+      return '/c/' + encodeURIComponent(item.contestSlug) + '/p/#' + encodeURIComponent(item.code);
+    }
+    return item.url || null;
+  }
+
+  function isTaskTodoItem(item) {
+    return !!(item && item.id && item.name && todoHref(item));
+  }
+
+  /* =====================================================================
+     Home page: three-column start page
+     ===================================================================== */
+
+  const HOME_HTML = `
+    <div class="szkpp-home">
+      <div class="szkpp-grid">
+        <aside class="szkpp-contests" aria-label="Konkursy">
+          <div class="card szkpp-card">
+            <div class="card-header">
+              <h2 class="card-title mb-0">Konkursy</h2>
+            </div>
+            <div class="list-group list-group-flush szkpp-contest-list" id="szkpp-contest-list"></div>
+          </div>
+        </aside>
+
+        <section class="szkpp-center" aria-label="Przegląd">
+          <div class="szkpp-hero">
+            <a class="szkpp-brand" href="/" aria-label="Strona główna Szkopuła">
+              <img src="/static/szkopul/szkopul-logo-5.svg" alt="Szkopuł">
+            </a>
+            <div class="szkpp-search" id="szkpp-search">
+              <span class="szkpp-search-icon">${SEARCH_ICON}</span>
+              <input class="form-control szkpp-search-input" id="szkpp-search-input" type="search"
+                     placeholder="Szukaj konkursów, zadań i todo…" aria-label="Szukaj konkursów, zadań i todo"
+                     autocomplete="off" spellcheck="false">
+              <kbd class="szkpp-search-kbd" aria-hidden="true">Ctrl K</kbd>
+              <div class="card szkpp-search-panel" id="szkpp-search-panel" hidden>
+                <div class="list-group list-group-flush" id="szkpp-search-results"></div>
+              </div>
+            </div>
+          </div>
+          <section class="szkpp-activity" aria-label="Aktywność">
+            <div class="szkpp-hm-scroll">
+              <div class="szkpp-hm-inner">
+                <div class="szkpp-hm-months" id="szkpp-hm-months" aria-hidden="true"></div>
+                <div class="szkpp-hm-body">
+                  <div class="szkpp-hm-days" aria-hidden="true">
+                    <span style="top: 0">Pon</span>
+                    <span style="top: calc(2 * (var(--cell) + var(--gap)))">Śr</span>
+                    <span style="top: calc(4 * (var(--cell) + var(--gap)))">Pt</span>
+                  </div>
+                  <div class="szkpp-hm-grid" id="szkpp-hm-grid" role="img" aria-label="Aktywność z ostatniego roku"></div>
+                </div>
+                <div class="szkpp-hm-foot">
+                  <p class="szkpp-hm-stats" id="szkpp-hm-stats">
+                    <span><strong id="szkpp-hm-total">…</strong> <span id="szkpp-hm-total-label">zgłoszeń</span></span>
+                    <span><strong id="szkpp-hm-tasks">…</strong> <span id="szkpp-hm-tasks-label">rozwiązanych zadań</span></span>
+                    <span><strong id="szkpp-hm-streak">…</strong> <span id="szkpp-hm-streak-label">dni streaku</span></span>
+                  </p>
+                  <p class="szkpp-hm-stats szkpp-hm-note" id="szkpp-hm-note" hidden>Zaloguj się, aby zobaczyć swoją aktywność</p>
+                  <div class="szkpp-hm-legend" aria-hidden="true">
+                    <span class="szkpp-hm-less">Mniej</span><i class="szkpp-sw0"></i><i class="szkpp-sw1"></i><i class="szkpp-sw2"></i><i class="szkpp-sw3"></i><i class="szkpp-sw4"></i><span class="szkpp-hm-more">Więcej</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <aside class="szkpp-todo" aria-labelledby="szkpp-todo-title">
+          <div class="card szkpp-card">
+            <div class="card-header">
+              <h2 id="szkpp-todo-title" class="card-title mb-0">Do zrobienia</h2>
+              <span class="szkpp-todo-count" id="szkpp-todo-count">Pozostało 0</span>
+            </div>
+            <ul class="list-group list-group-flush szkpp-todo-list" id="szkpp-todo-list"></ul>
+            <div class="szkpp-todo-actions">
+              <button type="button" class="szkpp-todo-action" id="szkpp-todo-random" title="Otwórz losowe nierozwiązane zadanie z listy do zrobienia">
+                ${SHUFFLE_ICON}<span>Losowe zadanie</span>
+              </button>
+              <button type="button" class="szkpp-todo-action" id="szkpp-todo-clear" title="Usuń rozwiązane zadania z listy do zrobienia">
+                ${TRASH_ICON}<span>Usuń ukończone</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>`;
+
+  function getUsername() {
+    const el = document.querySelector('.oioioi-navbar__user strong.username');
+    return el ? clean(el.textContent) : '';
+  }
+
+  function dateKey(date) {
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return date.getFullYear() + '-' + m + '-' + d;
+  }
+
+  function previousDateKey(key) {
+    const [y, m, d] = key.split('-').map(Number);
+    return dateKey(new Date(y, m - 1, d - 1));
+  }
+
+  function parseSubmissions(doc) {
+    const out = {};
+    for (const row of doc.querySelectorAll('table.submission tbody tr[id^="report"]')) {
+      const match = row.id.match(/\d+/);
+      if (!match) continue;
+      const id = match[0];
+      const link = row.querySelector('[id="submission' + id + '-link"]');
+      const dayMatch = ((link && link.textContent) || '').match(/\d{4}-\d{2}-\d{2}/);
+      const taskEl = row.querySelector('[id="submission' + id + '-problem-instance"]');
+      const rawTask = clean(taskEl ? taskEl.textContent : '');
+      if (!dayMatch || !rawTask) continue;
+      const codeMatch = rawTask.match(/\(([^()]+)\)\s*$/);
+      const code = codeMatch ? codeMatch[1].trim() : '';
+      const statusEl = row.querySelector('[id="submission' + id + '-status"]');
+      const cls = (statusEl && statusEl.className) || '';
+      const solved = /(?:^|\s)submission--OK100(?:\s|$)/.test(cls);
+      const scoreEl = row.querySelector('[id="submission' + id + '-score"]');
+      const scoreMatch = clean(scoreEl ? scoreEl.textContent : '').match(/-?\d+(?:[.,]\d+)?/);
+      const score = scoreMatch ? Number(scoreMatch[0].replace(',', '.')) : null;
+      out[id] = {
+        d: dayMatch[0],
+        t: cleanTaskTitle(rawTask),
+        c: code,
+        s: solved,
+        sc: score,
+      };
+    }
+    return out;
+  }
+
+  function plural(n, one, few, many) {
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    if (n === 1) return one;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+    return many;
+  }
+
+  function formatPoints(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return '0';
+    return value.toLocaleString('pl-PL', { maximumFractionDigits: 2 });
+  }
+
+  function computeTaskStats() {
+    const byName = new Map();
+    const byCode = new Map();
+    const add = (map, key, entry) => {
+      let info = map.get(key);
+      if (!info) {
+        info = { attempts: 0, solved: false, bestPoints: null };
+        map.set(key, info);
+      }
+      info.attempts++;
+      if (typeof entry.sc === 'number') {
+        if (info.bestPoints === null || entry.sc > info.bestPoints) info.bestPoints = entry.sc;
+      }
+      if (entry.s) info.solved = true;
+    };
+    for (const entry of Object.values(activity.submissions || {})) {
+      if (!entry || !entry.d || !entry.t) continue;
+      add(byName, entry.t.toLowerCase(), entry);
+      if (entry.c) add(byCode, entry.c.toLowerCase(), entry);
+    }
+    return { byName, byCode };
+  }
+
+  function getTaskStatus(item, stats) {
+    if (!activity.user) {
+      return { state: 'unknown', label: 'Zaloguj się, aby śledzić', icon: STATUS_TODO_ICON, pill: null };
+    }
+    if (!activity.loaded) {
+      return { state: 'pending', label: 'Sprawdzanie…', icon: STATUS_TODO_ICON, pill: null };
+    }
+    const nameKey = cleanTaskTitle(item.name || '').toLowerCase();
+    let info = stats.byName.get(nameKey);
+    if (!info && item.code) info = stats.byCode.get(String(item.code).toLowerCase());
+    if (!info) return { state: 'new', label: 'Nie rozpoczęte', icon: STATUS_TODO_ICON, pill: null };
+    if (info.solved) {
+      const pts = info.bestPoints === null ? 100 : info.bestPoints;
+      return {
+        state: 'solved',
+        label: 'Rozwiązane',
+        icon: STATUS_SOLVED_ICON,
+        pill: { text: formatPoints(pts), cls: 'text-bg-success' },
+      };
+    }
+    const pts = info.bestPoints === null ? 0 : info.bestPoints;
+    return {
+      state: 'attempted',
+      label: 'Podjęta próba',
+      icon: STATUS_ATTEMPTED_ICON,
+      pill: { text: formatPoints(pts), cls: pts > 0 ? 'text-bg-warning' : 'text-bg-danger' },
+    };
+  }
+
+  function computeActivity() {
+    const byDay = new Map();
+    const firstSolved = new Map();
+    let totalSubs = 0;
+
+    for (const entry of Object.values(activity.submissions || {})) {
+      if (!entry || !entry.d || !entry.t) continue;
+      totalSubs++;
+      let day = byDay.get(entry.d);
+      if (!day) {
+        day = { subs: 0, solved: 0 };
+        byDay.set(entry.d, day);
+      }
+      day.subs++;
+      if (entry.s) {
+        const prev = firstSolved.get(entry.t);
+        if (!prev || entry.d < prev) firstSolved.set(entry.t, entry.d);
+      }
+    }
+    for (const day of firstSolved.values()) byDay.get(day).solved++;
+
+    const today = new Date();
+    let cursor = dateKey(today);
+    const hasToday = (byDay.get(cursor)?.solved || 0) > 0;
+    if (!hasToday) cursor = previousDateKey(cursor);
+    let streak = 0;
+    while ((byDay.get(cursor)?.solved || 0) > 0) {
+      streak++;
+      cursor = previousDateKey(cursor);
+    }
+
+    return { byDay, totalSubs, tasksSolved: firstSolved.size, streak };
+  }
+
+  function renderActivity() {
+    const stats = document.getElementById('szkpp-hm-stats');
+    const note = document.getElementById('szkpp-hm-note');
+    const grid = document.getElementById('szkpp-hm-grid');
+    if (!stats || !note || !grid) return;
+
+    if (!activity.user) {
+      stats.hidden = true;
+      note.hidden = false;
+      for (const cell of heatCells.values()) {
+        cell.classList.remove('l1', 'l2', 'l3', 'l4');
+        cell.title = cell.dataset.date + ': zaloguj się, aby zobaczyć aktywność';
+      }
+      grid.setAttribute('aria-label', 'Aktywność: zaloguj się, aby zobaczyć swoją aktywność');
+      if (renderTodoHook) renderTodoHook();
+      return;
+    }
+
+    stats.hidden = false;
+    note.hidden = true;
+    const { byDay, totalSubs, tasksSolved, streak } = computeActivity();
+
+    let maxDay = 0;
+    for (const key of heatCells.keys()) {
+      const value = byDay.get(key)?.solved || 0;
+      if (value > maxDay) maxDay = value;
+    }
+    const t1 = Math.max(1, Math.ceil(maxDay / 4));
+    const t2 = Math.max(t1 + 1, Math.ceil(maxDay / 2));
+    const t3 = Math.max(t2 + 1, Math.ceil((maxDay * 3) / 4));
+
+    for (const [key, cell] of heatCells) {
+      const info = byDay.get(key);
+      const value = info ? info.solved : 0;
+      cell.classList.remove('l1', 'l2', 'l3', 'l4');
+      if (value > 0) {
+        const level = value <= t1 ? 1 : value <= t2 ? 2 : value <= t3 ? 3 : 4;
+        cell.classList.add('l' + level);
+      }
+      let tip =
+        key + ': ' + value + ' ' + plural(value, 'rozwiązane zadanie', 'rozwiązane zadania', 'rozwiązanych zadań');
+      if (info && info.subs) {
+        tip += ', ' + info.subs + ' ' + plural(info.subs, 'zgłoszenie', 'zgłoszenia', 'zgłoszeń');
+      }
+      cell.title = tip;
+    }
+
+    document.getElementById('szkpp-hm-total').textContent = totalSubs.toLocaleString('pl-PL');
+    document.getElementById('szkpp-hm-total-label').textContent =
+      plural(totalSubs, 'zgłoszenie', 'zgłoszenia', 'zgłoszeń');
+    document.getElementById('szkpp-hm-tasks').textContent = tasksSolved.toLocaleString('pl-PL');
+    document.getElementById('szkpp-hm-tasks-label').textContent =
+      plural(tasksSolved, 'rozwiązane zadanie', 'rozwiązane zadania', 'rozwiązanych zadań');
+    document.getElementById('szkpp-hm-streak').textContent = String(streak);
+    document.getElementById('szkpp-hm-streak-label').textContent = streak === 1 ? 'dzień streaku' : 'dni streaku';
+    grid.setAttribute(
+      'aria-label',
+      'Aktywność: ' + totalSubs + ' ' + plural(totalSubs, 'zgłoszenie', 'zgłoszenia', 'zgłoszeń') + ', ' +
+        tasksSolved + ' ' + plural(tasksSolved, 'rozwiązane zadanie', 'rozwiązane zadania', 'rozwiązanych zadań') +
+        ', ' + streak + ' ' + (streak === 1 ? 'dzień streaku' : 'dni streaku')
+    );
+    if (renderTodoHook) renderTodoHook();
+  }
+
+  async function syncActivity(user) {
+    if (!user || activitySyncing) return;
+    activitySyncing = true;
+    try {
+      const cached = await SPP.read('activity', null);
+      let cache;
+      const sameVersion = !!cached && cached.v === ACTIVITY_VERSION;
+      if (cached && cached.user === user && cached.submissions) {
+        if (sameVersion) {
+          cache = cached;
+        } else {
+          cache = { v: ACTIVITY_VERSION, user, submissions: { ...cached.submissions }, complete: false, fullRefreshAt: 0 };
+        }
+        activity = { ...cache, loaded: true };
+        renderActivity();
+      } else {
+        cache = { v: ACTIVITY_VERSION, user, submissions: {}, complete: false, fullRefreshAt: 0 };
+      }
+      const onlyNew = sameVersion && !!cache.complete && Date.now() - (cache.fullRefreshAt || 0) < FULL_REFRESH_MS;
+
+      for (let page = 1; page <= 300; page++) {
+        const res = await fetch('/submissions/?page=' + page, {
+          credentials: 'same-origin',
+          headers: { Accept: 'text/html' },
+        });
+        if (!res.ok) break;
+        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+        if (!doc.querySelector('table.submission')) break;
+
+        const rows = parseSubmissions(doc);
+        const reachedKnown = onlyNew && Object.keys(rows).some((id) => id in cache.submissions);
+        Object.assign(cache.submissions, rows);
+        cache.updatedAt = Date.now();
+
+        activity = { ...cache, loaded: true };
+        renderActivity();
+
+        const hasNext = !!doc.querySelector('.pagination .page-item:last-child:not(.disabled) a');
+        const done = !hasNext || reachedKnown;
+        if (done) {
+          cache.complete = true;
+          if (!onlyNew) cache.fullRefreshAt = Date.now();
+        }
+        await SPP.write('activity', cache);
+        if (done) break;
+      }
+    } catch (err) {
+      console.warn('[szkopul++] failed to load submission history', err);
+      if (!activity.loaded) {
+        activity = { ...activity, loaded: true };
+        renderActivity();
+      }
+    } finally {
+      activitySyncing = false;
+    }
+  }
+
+  async function initHome() {
+    const container = document.querySelector('.szkopul-dashboard__container.body, .container.body');
+    if (!container || container.dataset.szkppHome) return;
+
+    document.body.classList.add('szkpp-home-page');
+    container.classList.add('szkpp-home-container');
+    container.dataset.szkppHome = '1';
+    container.innerHTML = HOME_HTML;
+    buildHeatmap();
+
+    const contestList = document.getElementById('szkpp-contest-list');
+    const todoList = document.getElementById('szkpp-todo-list');
+    const todoCount = document.getElementById('szkpp-todo-count');
+    const randomBtn = document.getElementById('szkpp-todo-random');
+    const clearBtn = document.getElementById('szkpp-todo-clear');
+    let lastTodoSignature = '';
+
+    const searchRoot = document.getElementById('szkpp-search');
+    const searchInput = document.getElementById('szkpp-search-input');
+    const searchPanel = document.getElementById('szkpp-search-panel');
+    const searchResults = document.getElementById('szkpp-search-results');
+    const searchState = { timer: 0, seq: 0, active: -1, items: [], remote: [], remoteQuery: '', loading: false };
+
+    function foldSearch(text) {
+      return (text || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+    }
+
+    function hideSearch() {
+      searchPanel.hidden = true;
+      searchState.active = -1;
+    }
+
+    function setSearchActive(index) {
+      const links = Array.from(searchResults.querySelectorAll('.szkpp-search-item'));
+      if (!links.length) {
+        searchState.active = -1;
+        return;
+      }
+      if (index < 0) index = links.length - 1;
+      if (index >= links.length) index = 0;
+      searchState.active = index;
+      links.forEach((el, i) => el.classList.toggle('active', i === index));
+      links[index].scrollIntoView({ block: 'nearest' });
+    }
+
+    function renderSearch() {
+      const query = searchInput.value.trim();
+      if (!query) {
+        searchResults.textContent = '';
+        hideSearch();
+        return;
+      }
+      const q = foldSearch(query);
+      const sortPrefix = (items) =>
+        items.sort((a, b) => Number(foldSearch(b.name).startsWith(q)) - Number(foldSearch(a.name).startsWith(q)));
+
+      const contestItems = sortPrefix(
+        contestRows()
+          .filter((c) => foldSearch(c.name).includes(q) || foldSearch(c.slug).includes(q))
+          .map((c) => ({ kind: 'Konkurs', name: c.name, href: c.url }))
+      ).slice(0, 4);
+
+      const todoItems = sortPrefix(
+        state.todo
+          .filter((item) => foldSearch(item.name).includes(q))
+          .map((item) => ({ kind: 'Do zrobienia', name: item.name, href: todoHref(item) }))
+          .filter((item) => item.href)
+      ).slice(0, 4);
+
+      const seen = new Set([...contestItems, ...todoItems].map((item) => item.href));
+      const problemItems =
+        searchState.remoteQuery === query
+          ? searchState.remote.filter((item) => !seen.has(item.href)).slice(0, 8)
+          : [];
+      const items = [...contestItems, ...todoItems, ...problemItems];
+      searchState.items = items;
+      searchResults.textContent = '';
+
+      if (!items.length) {
+        const empty = document.createElement('div');
+        empty.className = 'szkpp-search-empty';
+        empty.textContent = searchState.loading ? 'Szukam…' : 'Brak wyników';
+        searchResults.append(empty);
+        searchPanel.hidden = false;
+        searchState.active = -1;
+        return;
+      }
+
+      items.forEach((item, index) => {
+        const link = document.createElement('a');
+        link.className = 'list-group-item list-group-item-action szkpp-search-item';
+        link.href = item.href;
+        link.dataset.searchIndex = String(index);
+        const name = document.createElement('span');
+        name.className = 'szkpp-search-name';
+        name.textContent = item.name;
+        const kind = document.createElement('span');
+        kind.className = 'szkpp-search-kind';
+        kind.textContent = item.kind;
+        link.append(name, kind);
+        if (index === searchState.active) link.classList.add('active');
+        searchResults.append(link);
+      });
+
+      if (searchState.loading && searchState.remoteQuery !== query) {
+        const loading = document.createElement('div');
+        loading.className = 'szkpp-search-empty';
+        loading.textContent = 'Szukam zadań…';
+        searchResults.append(loading);
+      }
+      searchPanel.hidden = false;
+    }
+
+    function onSearchInput() {
+      const query = searchInput.value.trim();
+      window.clearTimeout(searchState.timer);
+      searchState.seq++;
+      searchState.active = -1;
+      searchState.remote = [];
+      searchState.remoteQuery = '';
+      if (!query) {
+        searchState.loading = false;
+        searchResults.textContent = '';
+        hideSearch();
+        return;
+      }
+      const qlen = foldSearch(query).length;
+      searchState.loading = qlen >= 2;
+      renderSearch();
+      if (qlen < 2) return;
+
+      const seq = searchState.seq;
+      searchState.timer = window.setTimeout(async () => {
+        let hints = [];
+        try {
+          const res = await fetch('/get_search_hints/public/?q=' + encodeURIComponent(query), {
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' },
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data)) {
+              hints = data
+                .map((item) => ({
+                  kind: item && item.trigger === 'problem' ? 'Zadanie' : clean(item && item.category) || 'Zadanie',
+                  name: clean(item && item.name),
+                  href: clean(item && item.url),
+                }))
+                .filter((item) => item.name && item.href && item.href.startsWith('/problemset/problem/'));
+            }
+          }
+        } catch (err) {
+          hints = [];
+        }
+        if (seq !== searchState.seq) return;
+        searchState.remote = hints;
+        searchState.remoteQuery = query;
+        searchState.loading = false;
+        renderSearch();
+      }, 180);
+    }
+
+    searchInput.addEventListener('input', onSearchInput);
+    searchInput.addEventListener('focus', () => {
+      if (searchInput.value.trim()) renderSearch();
+    });
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (!searchState.items.length) return;
+        e.preventDefault();
+        const delta = e.key === 'ArrowDown' ? 1 : -1;
+        let next = searchState.active + delta;
+        if (searchState.active < 0) next = delta > 0 ? 0 : searchState.items.length - 1;
+        setSearchActive(next);
+      } else if (e.key === 'Enter') {
+        const index = searchState.active >= 0 ? searchState.active : 0;
+        const item = searchState.items[index];
+        if (item && item.href) {
+          e.preventDefault();
+          window.location.assign(item.href);
+        }
+      } else if (e.key === 'Escape') {
+        if (!searchPanel.hidden) {
+          hideSearch();
+        } else {
+          searchInput.value = '';
+          searchInput.blur();
+        }
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (!searchRoot.contains(e.target)) hideSearch();
+    });
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInput.focus({ preventScroll: true });
+        searchInput.select();
+        if (searchInput.value.trim()) renderSearch();
+      }
+    });
+
+    function persist(name, value) {
+      return SPP.write(name, value).catch((err) => console.warn('[szkopul++] storage write failed', err));
+    }
+
+    function listMessage(text) {
+      const msg = document.createElement('div');
+      msg.className = 'list-group-item szkpp-list-msg';
+      msg.textContent = text;
+      return msg;
+    }
+
+    function buildTodoRow(item, status) {
+      const li = document.createElement('li');
+      li.className = 'list-group-item szkpp-todo-item is-' + status.state + (status.state === 'solved' ? ' is-done' : '');
+      li.dataset.id = item.id;
+
+      const icon = document.createElement('span');
+      icon.className = 'szkpp-todo-status-icon';
+      icon.innerHTML = status.icon;
+      icon.title = status.label;
+      icon.setAttribute('role', 'img');
+      icon.setAttribute('aria-label', status.label);
+      li.append(icon);
+
+      const title = document.createElement('span');
+      title.className = 'szkpp-todo-title';
+      const href = todoHref(item);
+      const name = document.createElement(href ? 'a' : 'span');
+      name.className = 'szkpp-todo-name';
+      name.textContent = item.name;
+      if (href) name.href = href;
+      if (item.contestName) name.title = item.contestName;
+      title.append(name);
+      if (status.pill) {
+        const pill = document.createElement('span');
+        pill.className = 'badge ' + status.pill.cls + ' szkpp-todo-pill';
+        pill.textContent = status.pill.text;
+        title.append(pill);
+      }
+      li.append(title);
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'szkpp-todo-remove';
+      remove.setAttribute('aria-label', 'Usuń ' + item.name + ' z listy do zrobienia');
+      remove.title = 'Usuń';
+      remove.innerHTML = '&times;';
+      li.append(remove);
+
+      return li;
+    }
+
+    function renderTodo() {
+      const stats = computeTaskStats();
+      let solvedCount = 0;
+      const statuses = new Map();
+      for (const item of state.todo) {
+        const status = getTaskStatus(item, stats);
+        statuses.set(item.id, status);
+        if (status.state === 'solved') solvedCount++;
+      }
+
+      const pending = !!activity.user && !activity.loaded;
+      const left = state.todo.length - solvedCount;
+      const signature = JSON.stringify([
+        pending,
+        left,
+        activity.user,
+        state.todo.map((item) => {
+          const status = statuses.get(item.id);
+          return [
+            item.id,
+            item.name,
+            item.contestName || '',
+            todoHref(item),
+            status.state,
+            status.label,
+            status.pill ? status.pill.text : '',
+            status.pill ? status.pill.cls : '',
+          ];
+        }),
+      ]);
+      if (signature === lastTodoSignature) return;
+      lastTodoSignature = signature;
+
+      todoList.textContent = '';
+
+      if (!state.todo.length) {
+        const empty = document.createElement('li');
+        empty.className = 'list-group-item szkpp-todo-empty';
+        empty.textContent = 'Brak zadań';
+        todoList.append(empty);
+        todoCount.textContent = 'Pozostało 0';
+        randomBtn.disabled = true;
+        randomBtn.title = 'Brak zadań na liście';
+        clearBtn.disabled = true;
+        clearBtn.title = 'Brak ukończonych zadań';
+        if (!searchPanel.hidden && searchInput.value.trim()) renderSearch();
+        return;
+      }
+
+      for (const item of state.todo) todoList.append(buildTodoRow(item, statuses.get(item.id)));
+      todoCount.textContent = left === 0 ? 'Wszystko gotowe' : 'Pozostało ' + left;
+      randomBtn.disabled = pending || left === 0;
+      randomBtn.title = pending
+        ? 'Sprawdzanie postępu…'
+        : left === 0 && activity.loaded
+          ? 'Brak nierozwiązanych zadań'
+          : 'Otwórz losowe nierozwiązane zadanie z listy do zrobienia';
+      clearBtn.disabled = pending || solvedCount === 0;
+      clearBtn.title = solvedCount === 0 ? 'Brak ukończonych zadań' : 'Usuń rozwiązane zadania z listy do zrobienia';
+      if (!searchPanel.hidden && searchInput.value.trim()) renderSearch();
+    }
+
+    function contestRows() {
+      const pinnedSlugs = new Set(state.pins.map((p) => p.slug));
+      const bySlug = new Map(state.contests.map((c) => [c.slug, c]));
+      const rows = [];
+      for (const pin of state.pins) {
+        const fresh = bySlug.get(pin.slug);
+        rows.push({
+          slug: pin.slug,
+          name: (fresh && fresh.name) || pin.name || pin.slug,
+          url: (fresh && fresh.url) || pin.url || '/c/' + pin.slug + '/',
+          pinned: true,
+        });
+      }
+      for (const c of state.contests) {
+        if (c.archived || pinnedSlugs.has(c.slug)) continue;
+        rows.push({ slug: c.slug, name: c.name, url: c.url, pinned: false });
+      }
+      return rows;
+    }
+
+    function renderContests() {
+      const rows = contestRows();
+      contestList.textContent = '';
+
+      if (!state.contestsLoaded && !rows.length) {
+        contestList.append(listMessage('Ładowanie konkursów…'));
+        return;
+      }
+
+      for (const item of rows) {
+        const row = document.createElement('div');
+        row.className = 'list-group-item list-group-item-action szkpp-contest-item' + (item.pinned ? ' is-pinned' : '');
+        row.dataset.slug = item.slug;
+        row.dataset.name = item.name;
+        row.dataset.url = item.url;
+
+        const link = document.createElement('a');
+        link.className = 'szkpp-contest-link';
+        link.href = item.url;
+        link.textContent = item.name;
+
+        const pin = document.createElement('button');
+        pin.type = 'button';
+        pin.className = 'szkpp-pin';
+        pin.setAttribute('aria-pressed', String(item.pinned));
+        pin.setAttribute('aria-label', (item.pinned ? 'Odepnij ' : 'Przypnij ') + item.name);
+        pin.title = item.pinned ? 'Odepnij' : 'Przypnij';
+        pin.innerHTML = PIN_ICON;
+
+        row.append(link, pin);
+        contestList.append(row);
+      }
+
+      if (state.contestsLoaded && !state.contests.length) {
+        contestList.append(listMessage('Nie udało się wczytać konkursów.'));
+      }
+    }
+
+    async function togglePin(slug) {
+      const idx = state.pins.findIndex((p) => p.slug === slug);
+      if (idx >= 0) {
+        state.pins.splice(idx, 1);
+      } else {
+        const row = Array.from(contestList.querySelectorAll('.szkpp-contest-item')).find((el) => el.dataset.slug === slug);
+        state.pins.push({
+          slug,
+          name: row ? row.dataset.name : slug,
+          url: row ? row.dataset.url : '/c/' + slug + '/',
+        });
+      }
+      renderContests();
+      const freshRow = Array.from(contestList.querySelectorAll('.szkpp-contest-item')).find((el) => el.dataset.slug === slug);
+      const btn = freshRow && freshRow.querySelector('.szkpp-pin');
+      if (btn) btn.focus({ preventScroll: true });
+      await persist('pins', state.pins);
+    }
+
+    async function loadContests() {
+      let list = null;
+      try {
+        const res = await fetch('/contest/', { credentials: 'same-origin', headers: { Accept: 'text/html' } });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        list = [];
+        const seen = new Set();
+        for (const tr of doc.querySelectorAll('table tbody tr')) {
+          const a = tr.querySelector('a.fill-clickable[href^="/c/"]') || tr.querySelector('a[href^="/c/"]');
+          if (!a) continue;
+          const href = (a.getAttribute('href') || '').trim();
+          const m = href.match(/^\/c\/([^/]+)\/?$/);
+          if (!m) continue;
+          const slug = decodeURIComponent(m[1]);
+          if (seen.has(slug)) continue;
+          const name = clean(a.textContent);
+          if (!name) continue;
+          seen.add(slug);
+          list.push({ slug, name, url: '/c/' + slug + '/', archived: !!tr.querySelector('.badge') });
+        }
+      } catch (err) {
+        console.warn('[szkopul++] failed to load contest list', err);
+      }
+
+      if (list) {
+        const changed = JSON.stringify(list) !== JSON.stringify(state.contests);
+        state.contests = list;
+        state.contestsLoaded = true;
+        if (changed) {
+          renderContests();
+          persist('contests', list);
+        }
+      } else if (!state.contests.length) {
+        state.contestsLoaded = true;
+        renderContests();
+      }
+      if (searchInput.value.trim() && !searchPanel.hidden) renderSearch();
+    }
+
+    /* Events */
+    contestList.addEventListener('click', (e) => {
+      const pin = e.target.closest('.szkpp-pin');
+      if (!pin) return;
+      const row = pin.closest('.szkpp-contest-item');
+      if (row) togglePin(row.dataset.slug);
+    });
+
+    todoList.addEventListener('click', (e) => {
+      const btn = e.target.closest('.szkpp-todo-remove');
+      if (!btn) return;
+      const li = btn.closest('.szkpp-todo-item');
+      if (!li) return;
+      state.todo = state.todo.filter((t) => t.id !== li.dataset.id);
+      renderTodo();
+      persist('todo', state.todo);
+    });
+
+    randomBtn.addEventListener('click', () => {
+      const stats = computeTaskStats();
+      const candidates = state.todo.filter(
+        (item) => todoHref(item) && getTaskStatus(item, stats).state !== 'solved'
+      );
+      if (!candidates.length) return;
+      const item = candidates[Math.floor(Math.random() * candidates.length)];
+      const href = todoHref(item);
+      if (href) window.location.assign(href);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      const stats = computeTaskStats();
+      const next = state.todo.filter((item) => getTaskStatus(item, stats).state !== 'solved');
+      if (next.length === state.todo.length) return;
+      state.todo = next;
+      renderTodo();
+      persist('todo', state.todo);
+    });
+
+    SPP.onChange((name, value) => {
+      if (name === 'pins') {
+        if (JSON.stringify(value) === JSON.stringify(state.pins)) return;
+        state.pins = value;
+        renderContests();
+      } else if (name === 'todo') {
+        const next = Array.isArray(value) ? value.filter(isTaskTodoItem) : [];
+        if (JSON.stringify(next) === JSON.stringify(state.todo)) return;
+        state.todo = next;
+        renderTodo();
+      } else if (name === 'activity') {
+        if (activitySyncing || !value || value.v !== ACTIVITY_VERSION || !value.user || value.user !== activity.user) return;
+        if (JSON.stringify(value.submissions) === JSON.stringify(activity.submissions)) return;
+        activity = { ...value, loaded: true };
+        renderActivity();
+      } else if (name === 'contests') {
+        if (!Array.isArray(value) || !value.length) return;
+        if (JSON.stringify(value) === JSON.stringify(state.contests)) return;
+        state.contests = value;
+        state.contestsLoaded = true;
+        renderContests();
+      }
+    });
+
+    /* Initial paint: render cached data while the page is still hidden. */
+    renderTodoHook = renderTodo;
+    const user = getUsername();
+    activity = { user, submissions: {}, complete: false, fullRefreshAt: 0, loaded: false };
+    let needContestsWait = false;
+    let needActivityWait = false;
+    try {
+      const [pins, todo, contestsCache, activityCache] = await Promise.all([
+        SPP.read('pins'),
+        SPP.read('todo'),
+        SPP.read('contests', []),
+        SPP.read('activity', null),
+      ]);
+      state.pins = pins;
+      const valid = todo.filter(isTaskTodoItem);
+      state.todo = valid;
+      if (valid.length !== todo.length) persist('todo', valid);
+      if (Array.isArray(contestsCache) && contestsCache.length) {
+        state.contests = contestsCache;
+        state.contestsLoaded = true;
+      } else {
+        needContestsWait = true;
+      }
+      if (activityCache && activityCache.user === user && activityCache.submissions) {
+        activity = { ...activityCache, loaded: true };
+        if (activityCache.v !== ACTIVITY_VERSION) needActivityWait = true;
+      } else if (user) {
+        needActivityWait = true;
+      }
+    } catch (err) {
+      console.warn('[szkopul++] failed to read storage', err);
+    }
+
+    renderTodo();
+    renderContests();
+    if (!user) {
+      renderActivity();
+    } else if (activity.loaded) {
+      renderActivity();
+    }
+
+    const contestsPromise = loadContests();
+    const activityPromise = user ? syncActivity(user) : Promise.resolve();
+    const waits = [];
+    if (needContestsWait && contestsPromise) waits.push(contestsPromise);
+    if (needActivityWait && activityPromise) waits.push(activityPromise);
+
+    let revealed = false;
+    const reveal = () => {
+      if (revealed) return;
+      revealed = true;
+      window.clearTimeout(pendingFallback);
+      const finish = () => document.documentElement.classList.remove('szkpp-home-pending');
+      requestAnimationFrame(() => requestAnimationFrame(finish));
+      window.setTimeout(finish, 120);
+    };
+    if (waits.length) {
+      Promise.all(waits).finally(reveal);
+    } else {
+      reveal();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      const currentUser = getUsername();
+      if (currentUser) syncActivity(currentUser);
+    });
+  }
+
+  function buildHeatmap() {
+    const WEEKS = 53;
+    const grid = document.getElementById('szkpp-hm-grid');
+    const months = document.getElementById('szkpp-hm-months');
+    if (!grid || !months) return;
+    heatCells.clear();
+    grid.textContent = '';
+    months.textContent = '';
+
+    const monthNames = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+    const dow = (today.getDay() + 6) % 7;
+    const start = addDays(today, -dow - (WEEKS - 1) * 7);
+    const frag = document.createDocumentFragment();
+    let prevMonth = -1;
+
+    for (let w = 0; w < WEEKS; w++) {
+      const labelMonth = addDays(start, w * 7 + 3).getMonth();
+      if (labelMonth !== prevMonth) {
+        if (w > 0) {
+          const lab = document.createElement('span');
+          lab.textContent = monthNames[labelMonth];
+          lab.style.gridColumn = (w + 1) + ' / span 2';
+          months.appendChild(lab);
+        }
+        prevMonth = labelMonth;
+      }
+
+      for (let d = 0; d < 7; d++) {
+        const date = addDays(start, w * 7 + d);
+        const cell = document.createElement('span');
+        cell.className = 'szkpp-cell';
+        if (date > today) {
+          cell.className += ' future';
+        } else {
+          const key = dateKey(date);
+          cell.dataset.date = key;
+          cell.title = key;
+          heatCells.set(key, cell);
+        }
+        frag.appendChild(cell);
+      }
+    }
+
+    grid.appendChild(frag);
+  }
+
+  /* =====================================================================
+     Other pages: "add to todo" buttons and focusing a task in its contest
+     ===================================================================== */
+
+  function contestNameFor(slug) {
+    const current = location.pathname.match(/^\/c\/([^/]+)\//);
+    if (current && decodeURIComponent(current[1]) === slug) {
+      const el = document.querySelector('.oioioi-navbar__contests .contest-name, .contest-picker .contest-name');
+      const name = el && clean(el.textContent);
+      if (name) return name;
+    }
+    return slug.replace(/-/g, ' ');
+  }
+
+  function metaFromRow(tr) {
+    for (const a of tr.querySelectorAll('a[href]')) {
+      const href = (a.getAttribute('href') || '').trim();
+      if (!href) continue;
+      let url;
+      try {
+        url = new URL(href, location.origin);
+      } catch (err) {
+        continue;
+      }
+      if (url.origin !== location.origin) continue;
+      const parsed = parseTaskUrl(url.pathname);
+      if (!parsed) continue;
+      const name = clean(a.textContent);
+      if (parsed.type === 'contest') {
+        return {
+          link: a,
+          meta: {
+            id: 'c:' + parsed.slug + ':' + parsed.code,
+            name: name || parsed.code,
+            url: url.pathname,
+            contestSlug: parsed.slug,
+            contestName: contestNameFor(parsed.slug),
+            code: parsed.code,
+          },
+        };
+      }
+      const rawName = name || parsed.key;
+      const trailing = rawName.match(/\(([^()]+)\)\s*$/);
+      let code = trailing ? trailing[1].trim() : '';
+      const displayName = trailing ? cleanTaskTitle(rawName) || rawName : rawName;
+      if (!code && /^\/problemset\/?$/.test(location.pathname)) {
+        const firstCell = tr.querySelector('td');
+        if (firstCell) {
+          const firstText = clean(firstCell.textContent);
+          if (firstText && firstText.length <= 24) code = firstText;
+        }
+      }
+      return {
+        link: a,
+        meta: {
+          id: 'p:' + parsed.key,
+          name: displayName,
+          url: '/problemset/problem/' + parsed.key + '/site/',
+          key: parsed.key,
+          code,
+        },
+      };
+    }
+    return null;
+  }
+
+  function makeToggleButton(meta) {
+    taskMeta.set(meta.id, meta);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'szkpp-todo-toggle';
+    btn.dataset.szkppTaskId = meta.id;
+    btn.dataset.szkppTaskName = meta.name;
+    updateTaskButton(btn);
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleTask(meta.id);
+    });
+    return btn;
+  }
+
+  function updateTaskButton(btn) {
+    const id = btn.dataset.szkppTaskId;
+    const inTodo = state.todo.some((t) => t.id === id);
+    btn.classList.toggle('is-added', inTodo);
+    btn.setAttribute('aria-pressed', String(inTodo));
+    btn.innerHTML = inTodo ? CHECK_ICON : PLUS_ICON;
+    btn.title = inTodo ? 'Usuń z listy do zrobienia' : 'Dodaj do listy do zrobienia';
+    const name = btn.dataset.szkppTaskName || 'task';
+    btn.setAttribute('aria-label', inTodo ? 'Usuń ' + name + ' z listy do zrobienia' : 'Dodaj ' + name + ' do listy do zrobienia');
+  }
+
+  function updateAllTaskButtons() {
+    document.querySelectorAll('.szkpp-todo-toggle').forEach(updateTaskButton);
+  }
+
+  async function toggleTask(id) {
+    state.todo = state.todo.filter(isTaskTodoItem);
+    const idx = state.todo.findIndex((t) => t.id === id);
+    if (idx >= 0) {
+      state.todo.splice(idx, 1);
+    } else {
+      const meta = taskMeta.get(id);
+      if (!meta) return;
+      state.todo.push({ ...meta, createdAt: Date.now() });
+    }
+    updateAllTaskButtons();
+    try {
+      await SPP.write('todo', state.todo);
+    } catch (err) {
+      console.warn('[szkopul++] storage write failed', err);
+    }
+  }
+
+  function injectTableButtons() {
+    const onContestProblems = /^\/c\/[^/]+\/p\/?$/.test(location.pathname);
+    const onProblemset = /^\/problemset\/?$/.test(location.pathname);
+    const onArchive = /^\/task_archive\/[^/]+\/?$/.test(location.pathname);
+    if (!onContestProblems && !onProblemset && !onArchive) return;
+
+    problemStatusEntries = [];
+
+    for (const table of document.querySelectorAll('table')) {
+      const targets = [];
+      for (const tr of table.querySelectorAll('tbody tr')) {
+        if (tr.querySelector('.szkpp-todo-toggle')) continue;
+        const found = metaFromRow(tr);
+        if (found && found.link && found.link.parentElement) targets.push({ tr, ...found });
+      }
+      for (const { tr, link, meta } of targets) {
+        const btn = makeToggleButton(meta);
+        if (onProblemset) {
+          const statusEl = document.createElement('span');
+          statusEl.className = 'szkpp-problem-status';
+          link.insertAdjacentElement('afterend', statusEl);
+          statusEl.insertAdjacentElement('afterend', btn);
+          problemStatusEntries.push({ el: statusEl, meta });
+        } else {
+          link.insertAdjacentElement('afterend', btn);
+        }
+      }
+    }
+  }
+
+  function updateProblemStatuses() {
+    if (!problemStatusEntries.length) return;
+    const stats = computeTaskStats();
+    for (const { el, meta } of problemStatusEntries) {
+      const status = getTaskStatus(meta, stats);
+      el.textContent = '';
+      if (status.state === 'solved' || status.state === 'attempted') {
+        const icon = document.createElement('span');
+        icon.className = 'szkpp-problem-status-icon is-' + status.state;
+        icon.innerHTML = status.icon;
+        icon.title = status.label;
+        icon.setAttribute('role', 'img');
+        icon.setAttribute('aria-label', status.label);
+        el.append(icon);
+      }
+    }
+  }
+
+  function injectProblemButton() {
+    const m = location.pathname.match(/^\/problemset\/problem\/([^/]+)(?:\/|$)/);
+    if (!m) return;
+    const title = document.querySelector('.problem-title');
+    if (!title || title.querySelector('.szkpp-task-toggle')) return;
+    const key = decodeURIComponent(m[1]);
+    const h1 = title.querySelector('h1');
+    const raw = h1 ? clean(h1.textContent) : '';
+    const codeMatch = raw.match(/\(([^()]+)\)\s*$/);
+    const meta = {
+      id: 'p:' + key,
+      name: cleanTaskTitle(raw) || key,
+      url: '/problemset/problem/' + key + '/site/',
+      key,
+      code: codeMatch ? codeMatch[1].trim() : '',
+    };
+    title.classList.add('szkpp-problem-title');
+    const btn = makeToggleButton(meta);
+    btn.classList.add('szkpp-task-toggle');
+    title.append(btn);
+  }
+
+  function focusTaskFromHash() {
+    if (!/^\/c\/[^/]+\/p\/?$/.test(location.pathname)) return;
+    const raw = location.hash.slice(1);
+    if (!raw) return;
+    let code = raw;
+    try {
+      code = decodeURIComponent(raw);
+    } catch (err) {
+      /* keep raw */
+    }
+    let row = null;
+    for (const r of document.querySelectorAll('table tbody tr[id]')) {
+      if (r.id === code) {
+        row = r;
+        break;
+      }
+    }
+    if (!row) return;
+
+    document.querySelectorAll('tr.szkpp-focused-task').forEach((r) => r.classList.remove('szkpp-focused-task'));
+    row.classList.add('szkpp-focused-task');
+    row.setAttribute('tabindex', '-1');
+    try {
+      row.focus({ preventScroll: true });
+    } catch (err) {
+      /* ignore */
+    }
+    row.scrollIntoView({ block: 'center', inline: 'nearest' });
+  }
+
+  function initTaskTools() {
+    const onProblemset = /^\/problemset\/?$/.test(location.pathname);
+    const user = getUsername();
+    SPP.read('todo')
+      .then(async (todo) => {
+        state.todo = todo.filter(isTaskTodoItem);
+        if (onProblemset) {
+          const cached = await SPP.read('activity', null);
+          if (cached && cached.user === user && cached.submissions) {
+            activity = { ...cached, loaded: true };
+          } else if (user) {
+            activity = { user, submissions: {}, complete: false, fullRefreshAt: 0, loaded: false };
+          } else {
+            activity = { user: '', submissions: {}, complete: false, fullRefreshAt: 0, loaded: false };
+          }
+        }
+        injectTableButtons();
+        injectProblemButton();
+        updateAllTaskButtons();
+        focusTaskFromHash();
+        if (onProblemset) {
+          updateProblemStatuses();
+          if (user) syncActivity(user).then(updateProblemStatuses).catch(() => {});
+        }
+      })
+      .catch((err) => console.warn('[szkopul++] init failed', err));
+
+    window.addEventListener('hashchange', focusTaskFromHash);
+
+    SPP.onChange((name, value) => {
+      if (name === 'todo') {
+        const next = Array.isArray(value) ? value.filter(isTaskTodoItem) : [];
+        if (JSON.stringify(next) === JSON.stringify(state.todo)) return;
+        state.todo = next;
+        updateAllTaskButtons();
+      } else if (name === 'activity' && onProblemset) {
+        if (activitySyncing || !value || value.v !== ACTIVITY_VERSION || value.user !== activity.user) return;
+        activity = { ...value, loaded: true };
+        updateProblemStatuses();
+      }
+    });
+  }
+
+  function start() {
+    if (IS_HOME) {
+      initHome().catch((err) => console.warn('[szkopul++] home init failed', err));
+    } else {
+      initTaskTools();
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else {
+    start();
+  }
+})();
