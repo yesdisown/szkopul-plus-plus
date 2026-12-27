@@ -10,6 +10,7 @@
     contests: 'szkpp.contests',
     settings: 'szkpp.settings',
     contestStats: 'szkpp.contestStats',
+    virtual: 'szkpp.virtual',
   };
 
   const DEFAULT_SETTINGS = {

@@ -4,6 +4,7 @@
   "version": "0.4.1",
   "description": "Some QoL improvements for Szkopuł.",
   "permissions": ["storage"],
+  "host_permissions": ["https://szkopul.edu.pl/*"],
   "action": {
     "default_popup": "popup/popup.html",
     "default_title": "szkopuł++",
@@ -27,7 +28,7 @@
   "content_scripts": [
     {
       "matches": ["https://szkopul.edu.pl/*"],
-      "js": ["src/store.js", "src/content.js"],
+      "js": ["src/store.js", "src/virtual.js", "src/content.js"],
       "css": ["src/styles.css"],
       "run_at": "document_start"
     }

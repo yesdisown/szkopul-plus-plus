@@ -3,12 +3,21 @@
   'use strict';
 
   const SPP = globalThis.SzkopulPP;
-  if (!SPP) return;
+  const SV = globalThis.SzkopulPPVirtual;
+  if (!SPP || !SV) return;
 
   const IS_HOME = location.pathname === '/';
   const settingsPromise = SPP.readSettings().catch(() => SPP.normalizeSettings(null));
-  settingsPromise.then((settings) => applyResultVisibility(settings));
+  const virtualPromise = SPP.read('virtual', null).catch(() => null);
   let currentSettings = null;
+  let currentVirtual = SV.normalizeState(null);
+  Promise.all([settingsPromise, virtualPromise])
+    .then(([settings, virtualRaw]) => {
+      currentVirtual = SV.normalizeState(virtualRaw);
+      applyResultVisibility(settings);
+      syncVirtualUi();
+    })
+    .catch(() => {});
   let homeApplyHook = null;
   let pendingFallback = 0;
   if (IS_HOME) {
@@ -47,6 +56,8 @@
     '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 1h4a1 1 0 0 1 1 1v1h3v1.5h-1l-.6 9.6A1.5 1.5 0 0 1 10.9 15.5H5.1a1.5 1.5 0 0 1-1.5-1.4L3 4.5H2V3h3V2a1 1 0 0 1 1-1m0 1.5V3h4V2.5zM5 6v6.5h1V6zm2.5 0v6.5h1V6zm2.5 0v6.5h1V6z"/></svg>';
   const SEARCH_ICON =
     '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.742 10.344a6.5 6.5 0 1 0-1.398 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/></svg>';
+  const CLOCK_ICON =
+    '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M8 4.5V8l2.3 1.5"/></svg>';
 
   const state = {
     pins: [],
@@ -172,14 +183,12 @@
     const root = document.documentElement;
     if (!root) return;
     const normalized = settings && settings.results ? settings : SPP.normalizeSettings(settings);
-    const hideTask = normalized.results.showTaskResults === false;
-    const hideSubmission = normalized.results.showSubmissionResults === false;
-    const hideInitial = normalized.results.showInitialResults === false;
-    root.classList.toggle('szkpp-hide-task-results', hideTask);
-    root.classList.toggle('szkpp-hide-submission-results', hideSubmission);
-    root.classList.toggle('szkpp-hide-initial-results', hideInitial);
+    const visibility = SV.effectiveVisibility(normalized, currentVirtual, Date.now());
+    root.classList.toggle('szkpp-hide-task-results', visibility.hideTask);
+    root.classList.toggle('szkpp-hide-submission-results', visibility.hideSubmission);
+    root.classList.toggle('szkpp-hide-initial-results', visibility.hideInitial);
     markResultElements();
-    if (hideTask || hideSubmission || hideInitial) {
+    if (visibility.hideTask || visibility.hideSubmission || visibility.hideInitial) {
       if (!resultObserver && typeof MutationObserver !== 'undefined') {
         resultObserver = new MutationObserver(markResultElements);
         resultObserver.observe(root, { childList: true, subtree: true });
@@ -187,6 +196,331 @@
     } else {
       stopResultObserver();
     }
+  }
+
+  /* =====================================================================
+     Virtual contests: task picker icons, corner widget and summary
+     ===================================================================== */
+
+  let virtualTicker = 0;
+  let summaryComputing = false;
+  const virtualButtons = [];
+  const summaryAttempted = new Set();
+
+  SPP.onChange((name, value) => {
+    if (name !== 'virtual') return;
+    currentVirtual = SV.normalizeState(value);
+    if (currentSettings) applyResultVisibility(currentSettings);
+    syncVirtualUi();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (currentSettings) applyResultVisibility(currentSettings);
+    syncVirtualUi();
+  });
+
+  function formatVirtualPoints(value) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return '0';
+    return value.toLocaleString('pl-PL', { maximumFractionDigits: 2 });
+  }
+
+  function getVirtualTargetTasks(state, now) {
+    const run = state.run;
+    if (run && now < run.endsAt) return run.tasks;
+    return state.draft.tasks;
+  }
+
+  async function updateVirtualState(mutator) {
+    const raw = await SPP.read('virtual', null);
+    const state = SV.normalizeState(raw);
+    const changed = mutator(state, Date.now());
+    if (changed === false) return state;
+    await SPP.write('virtual', state);
+    currentVirtual = state;
+    if (currentSettings) applyResultVisibility(currentSettings);
+    syncVirtualUi();
+    return state;
+  }
+
+  function updateVirtualButtons() {
+    const selected = new Set(
+      getVirtualTargetTasks(currentVirtual, Date.now()).map((task) => task.id)
+    );
+    for (let i = virtualButtons.length - 1; i >= 0; i--) {
+      const entry = virtualButtons[i];
+      if (!entry.btn.isConnected) {
+        virtualButtons.splice(i, 1);
+        continue;
+      }
+      const total = entry.tasks.length;
+      const added = entry.tasks.filter((task) => selected.has(task.id)).length;
+      const allAdded = total > 0 && added === total;
+      const someAdded = added > 0 && !allAdded;
+      entry.btn.classList.toggle('is-added', allAdded);
+      entry.btn.classList.toggle('is-partial', someAdded);
+      entry.btn.setAttribute('aria-pressed', String(allAdded));
+      entry.btn.innerHTML = allAdded ? CHECK_ICON : CLOCK_ICON;
+      const what = entry.group ? 'etap' : 'zadanie';
+      const label = allAdded
+        ? 'Usuń ' + what + ' z wirtualnego konkursu'
+        : 'Dodaj ' + what + ' do wirtualnego konkursu';
+      let titleText = label;
+      if (someAdded && !entry.group) titleText = 'Usuń zadanie z wirtualnego konkursu';
+      else if (someAdded) titleText = 'Dodaj pozostałe zadania etapu do wirtualnego konkursu';
+      entry.btn.title = titleText + (entry.name ? ': ' + entry.name : '');
+      entry.btn.setAttribute('aria-label', entry.btn.title);
+    }
+  }
+
+  function makeVirtualToggle(tasks, isGroup, name) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'szkpp-virtual-toggle';
+    btn.innerHTML = CLOCK_ICON;
+    btn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      toggleVirtualTasks(tasks);
+    });
+    virtualButtons.push({ btn, tasks, group: !!isGroup, name: name || '' });
+    return btn;
+  }
+
+  async function toggleVirtualTasks(tasks) {
+    const wanted = SV.normalizeTaskList(tasks);
+    if (!wanted.length) return;
+    try {
+      await updateVirtualState((state, now) => {
+        const run = state.run;
+        const running = !!(run && now < run.endsAt);
+        const list = running ? run.tasks : state.draft.tasks;
+        const selected = new Set(list.map((task) => task.id));
+        const allAdded = wanted.every((task) => selected.has(task.id));
+        if (allAdded) {
+          const removeIds = new Set(wanted.map((task) => task.id));
+          const next = list.filter((task) => !removeIds.has(task.id));
+          list.splice(0, list.length, ...next);
+        } else {
+          const merged = SV.normalizeTaskList([...list, ...wanted]);
+          list.splice(0, list.length, ...merged);
+        }
+        if (running) run.result = null;
+      });
+    } catch (err) {
+      if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] virtual list update failed', err);
+    }
+  }
+
+  function injectVirtualIcons() {
+    const path = location.pathname;
+    if (/^\/problemset\/?$/.test(path)) {
+      for (const table of document.querySelectorAll('table')) {
+        for (const tr of table.querySelectorAll('tbody tr')) {
+          if (tr.querySelector('.szkpp-virtual-toggle')) continue;
+          const found = metaFromRow(tr);
+          if (!found || !found.link) continue;
+          const task = SV.normalizeTask(found.meta);
+          if (!task) continue;
+          const next = found.link.nextElementSibling;
+          const anchor = next && next.classList.contains('szkpp-todo-toggle') ? next : found.link;
+          anchor.insertAdjacentElement('afterend', makeVirtualToggle([task], false, task.name));
+        }
+      }
+      updateVirtualButtons();
+      return;
+    }
+    if (/^\/problemset\/problem\/[^/]+/.test(path)) {
+      const title = document.querySelector('.problem-title');
+      if (!title || title.querySelector('.szkpp-virtual-toggle')) return;
+      const match = path.match(/^\/problemset\/problem\/([^/]+)/);
+      if (!match) return;
+      const key = decodeURIComponent(match[1]);
+      const h1 = title.querySelector('h1');
+      const raw = h1 ? clean(h1.textContent) : '';
+      const task = SV.parseTaskHref(raw, '/problemset/problem/' + encodeURIComponent(key) + '/site/');
+      if (!task) return;
+      title.classList.add('szkpp-problem-title');
+      const btn = makeVirtualToggle([task], false, task.name);
+      btn.classList.add('szkpp-problem-virtual-toggle');
+      title.append(btn);
+      updateVirtualButtons();
+      return;
+    }
+    if (/^\/task_archive\/[^/]+\/?$/.test(path)) {
+      const container = document.querySelector('#problemgroups');
+      if (!container) return;
+      const parsed = SV.parseArchiveContainer(container);
+      const visit = (groups) => {
+        for (const group of groups) {
+          const tasks = SV.collectGroupTasks(group, false);
+          if (tasks.length && group.headingEl && !group.headingEl.querySelector('.szkpp-virtual-toggle')) {
+            group.headingEl.appendChild(makeVirtualToggle(tasks, true, group.title));
+          }
+          visit(group.groups);
+        }
+      };
+      visit(parsed.groups);
+      for (const anchor of document.querySelectorAll('td.task-archive-problem-name a[href]')) {
+        const next = anchor.nextElementSibling;
+        if (next && next.classList.contains('szkpp-virtual-toggle')) continue;
+        const task = SV.parseTaskHref(anchor.textContent, anchor.getAttribute('href') || '');
+        if (!task) continue;
+        anchor.insertAdjacentElement('afterend', makeVirtualToggle([task], false, task.name));
+      }
+      updateVirtualButtons();
+    }
+  }
+
+  function renderVirtualWidget() {
+    const run = currentVirtual.run;
+    let el = document.getElementById('szkpp-vwidget');
+    if (!run || run.dismissed || !document.body) {
+      if (el) el.remove();
+      return;
+    }
+    const collapsed = !!el && el.classList.contains('is-collapsed');
+    if (!el) {
+      el = document.createElement('aside');
+      el.id = 'szkpp-vwidget';
+      el.setAttribute('aria-label', 'Wirtualny konkurs');
+      document.body.appendChild(el);
+    }
+    const now = Date.now();
+    const running = now < run.endsAt;
+    const result = run.result;
+    const scoreHtml =
+      !running && result
+        ? `<div class="szkpp-vw-score">${SV.escapeHtml(formatVirtualPoints(result.totalScore))} / ${result.maxScore} pkt · ${result.solved}/${result.tasks.length}</div>`
+        : '';
+    const tasksHtml = run.tasks.length
+      ? '<ol class="szkpp-vw-tasks">' +
+        run.tasks
+          .map((task) => {
+            return `<li><a href="${SV.escapeHtml(SV.ORIGIN + task.url)}">${SV.escapeHtml(task.name)}</a>${
+              task.code ? ` <span class="szkpp-vw-code">${SV.escapeHtml(task.code)}</span>` : ''
+            }</li>`;
+          })
+          .join('') +
+        '</ol>'
+      : '<div class="szkpp-vw-empty">Brak zadań</div>';
+    el.className = 'szkpp-vwidget' + (running ? '' : ' is-finished') + (collapsed ? ' is-collapsed' : '');
+    el.innerHTML = `<div class="szkpp-vw-head">
+        <span class="szkpp-vw-title">${running ? 'Wirtualny' : 'Wirtualny — zakończony'}</span>
+        <div class="szkpp-vw-head-actions">
+          <button type="button" class="szkpp-vw-collapse" title="${collapsed ? 'Rozwiń' : 'Zwiń'}" aria-label="${
+            collapsed ? 'Rozwiń' : 'Zwiń'
+          } panel wirtualnego konkursu" aria-expanded="${!collapsed}">${collapsed ? '+' : '−'}</button>
+          ${
+            running
+              ? ''
+              : '<button type="button" class="szkpp-vw-dismiss" title="Zamknij panel" aria-label="Zamknij panel wirtualnego konkursu">×</button>'
+          }
+        </div>
+      </div>
+      <div class="szkpp-vw-body">
+        <div class="szkpp-vw-timer">${running ? SV.formatClock(run.endsAt - now) : '00:00:00'}</div>
+        ${scoreHtml}
+        ${tasksHtml}
+      </div>`;
+    const collapseBtn = el.querySelector('.szkpp-vw-collapse');
+    if (collapseBtn) {
+      collapseBtn.addEventListener('click', (event) => {
+        event.preventDefault();
+        const nowCollapsed = el.classList.toggle('is-collapsed');
+        collapseBtn.textContent = nowCollapsed ? '+' : '−';
+        collapseBtn.title = nowCollapsed ? 'Rozwiń' : 'Zwiń';
+        collapseBtn.setAttribute('aria-expanded', String(!nowCollapsed));
+        collapseBtn.setAttribute(
+          'aria-label',
+          (nowCollapsed ? 'Rozwiń' : 'Zwiń') + ' panel wirtualnego konkursu'
+        );
+      });
+    }
+    const dismissBtn = el.querySelector('.szkpp-vw-dismiss');
+    if (dismissBtn) {
+      dismissBtn.addEventListener('click', (event) => {
+        event.preventDefault();
+        updateVirtualState((state) => {
+          if (!state.run) return false;
+          state.run.dismissed = true;
+        }).catch((err) => {
+          if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] virtual widget close failed', err);
+        });
+      });
+    }
+  }
+
+  function updateVirtualWidgetTimer() {
+    const run = currentVirtual.run;
+    const el = document.getElementById('szkpp-vwidget');
+    if (!run || !el) return;
+    const timer = el.querySelector('.szkpp-vw-timer');
+    if (!timer) return;
+    timer.textContent = Date.now() < run.endsAt ? SV.formatClock(run.endsAt - Date.now()) : '00:00:00';
+  }
+
+  async function maybeComputeVirtualSummary(run) {
+    if (!run || Date.now() < run.endsAt || SV.resultIsFresh(run)) return;
+    const key = run.id + ':' + run.endsAt + ':' + SV.tasksSignature(run.tasks);
+    if (summaryComputing || summaryAttempted.has(key)) return;
+    summaryAttempted.add(key);
+    summaryComputing = true;
+    try {
+      const submissions = await SV.fetchRunSubmissions(run, SV.ORIGIN);
+      if (!SPP.isContextValid()) return;
+      await updateVirtualState((state) => {
+        const current = state.run;
+        if (
+          !current ||
+          current.id !== run.id ||
+          current.endsAt !== run.endsAt ||
+          SV.tasksSignature(current.tasks) !== SV.tasksSignature(run.tasks)
+        ) {
+          return false;
+        }
+        current.result = SV.buildSummary(current, submissions);
+      });
+    } catch (err) {
+      if (!SPP.isInvalidatedError(err)) {
+        /* summary is also retried and shown in the popup */
+      }
+    } finally {
+      summaryComputing = false;
+    }
+  }
+
+  function startVirtualTicker() {
+    if (virtualTicker) {
+      window.clearInterval(virtualTicker);
+      virtualTicker = 0;
+    }
+    renderVirtualWidget();
+    updateVirtualWidgetTimer();
+    const run = currentVirtual.run;
+    if (!run) return;
+    if (Date.now() >= run.endsAt) {
+      maybeComputeVirtualSummary(run);
+      return;
+    }
+    virtualTicker = window.setInterval(() => {
+      const current = currentVirtual.run;
+      if (!current || Date.now() >= current.endsAt) {
+        window.clearInterval(virtualTicker);
+        virtualTicker = 0;
+        if (currentSettings) applyResultVisibility(currentSettings);
+        renderVirtualWidget();
+        updateVirtualWidgetTimer();
+        if (current) maybeComputeVirtualSummary(current);
+        return;
+      }
+      updateVirtualWidgetTimer();
+    }, 1000);
+  }
+
+  function syncVirtualUi() {
+    updateVirtualButtons();
+    startVirtualTicker();
   }
 
   /* =====================================================================
@@ -1727,9 +2061,12 @@
   }
 
   async function start() {
-    const settings = await settingsPromise;
+    const [settings, virtualRaw] = await Promise.all([settingsPromise, virtualPromise]);
     currentSettings = settings;
+    currentVirtual = SV.normalizeState(virtualRaw);
     applyResultVisibility(settings);
+    if (!IS_HOME) injectVirtualIcons();
+    syncVirtualUi();
     fixContactButton();
     if (IS_HOME) {
       if (!settings.home.enabled) {
