@@ -22,6 +22,10 @@
         todo: true,
       },
     },
+    features: {
+      todoButtons: true,
+      problemStatuses: true,
+    },
   };
 
   function normalizeSettings(raw) {
@@ -32,10 +36,15 @@
     for (const key of Object.keys(DEFAULT_SETTINGS.home.elements)) {
       elements[key] = sourceElements[key] !== false;
     }
+    const features = source.features && typeof source.features === 'object' ? source.features : {};
     return {
       home: {
         enabled: home.enabled !== false,
         elements,
+      },
+      features: {
+        todoButtons: features.todoButtons !== false,
+        problemStatuses: features.problemStatuses !== false,
       },
     };
   }

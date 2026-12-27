@@ -40,7 +40,48 @@ body.szkpp-home-page .szkpp-home-container {
 }
 
 body.szkpp-home-page #szkopul-contact-form-open-div {
-  display: none;
+  display: none !important;
+}
+
+/* Keep the Contact button inside the footer so it never covers page content. */
+footer.footer #szkopul-contact-form-open-div.szkpp-contact-in-footer {
+  position: static;
+  z-index: auto;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0 12px 0 0;
+  display: flex;
+  align-items: center;
+}
+
+footer.footer #szkopul-contact-form-open-div.szkpp-contact-in-footer #szkopul-contact-form-open {
+  padding: 0.2rem 0.55rem;
+  font-size: 12.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+  footer.footer #szkopul-contact-form-open-div.szkpp-contact-in-footer {
+    padding-right: 8px;
+  }
+
+  footer.footer #szkopul-contact-form-open-div.szkpp-contact-in-footer #szkopul-contact-form-open {
+    width: 30px;
+    height: 26px;
+    padding: 0;
+    overflow: hidden;
+    font-size: 0;
+    line-height: 0;
+  }
+
+  footer.footer #szkopul-contact-form-open-div.szkpp-contact-in-footer #szkopul-contact-form-open::before {
+    content: "✉";
+    font-size: 15px;
+    line-height: 26px;
+    color: #000;
+  }
 }
 
 /* ---------- Grid ---------- */

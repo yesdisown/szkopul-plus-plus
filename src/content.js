@@ -6,9 +6,7 @@
   if (!SPP) return;
 
   const IS_HOME = location.pathname === '/';
-  const settingsPromise = IS_HOME
-    ? SPP.readSettings().catch(() => SPP.normalizeSettings(null))
-    : Promise.resolve(SPP.normalizeSettings(null));
+  const settingsPromise = SPP.readSettings().catch(() => SPP.normalizeSettings(null));
   let currentSettings = null;
   let homeApplyHook = null;
   let pendingFallback = 0;
@@ -65,16 +63,31 @@
   let problemStatusEntries = [];
 
   SPP.onChange((name, value) => {
-    if (name !== 'settings' || !IS_HOME) return;
+    if (name !== 'settings') return;
     const next = SPP.normalizeSettings(value);
     const prev = currentSettings;
     currentSettings = next;
     if (!prev) return;
-    if (prev.home.enabled !== next.home.enabled) {
-      window.location.reload();
-      return;
+    if (IS_HOME) {
+      if (prev.home.enabled !== next.home.enabled) {
+        window.location.reload();
+        return;
+      }
+      if (next.home.enabled && homeApplyHook) homeApplyHook(next.home.elements);
+    } else {
+      const onProblemset = /^\/problemset\/?$/.test(location.pathname);
+      const onTodoButtonPage =
+        onProblemset ||
+        /^\/c\/[^/]+\/p\/?$/.test(location.pathname) ||
+        /^\/task_archive\/[^/]+\/?$/.test(location.pathname) ||
+        /^\/problemset\/problem\/[^/]+/.test(location.pathname);
+      if (
+        (onTodoButtonPage && prev.features.todoButtons !== next.features.todoButtons) ||
+        (onProblemset && prev.features.problemStatuses !== next.features.problemStatuses)
+      ) {
+        window.location.reload();
+      }
     }
-    if (next.home.enabled && homeApplyHook) homeApplyHook(next.home.elements);
   });
 
   function clean(text) {
@@ -1215,31 +1228,39 @@
     }
   }
 
-  function injectTableButtons() {
+  function injectTableButtons(features) {
+    const todoButtons = !features || features.todoButtons !== false;
+    const problemStatuses = !features || features.problemStatuses !== false;
     const onContestProblems = /^\/c\/[^/]+\/p\/?$/.test(location.pathname);
     const onProblemset = /^\/problemset\/?$/.test(location.pathname);
     const onArchive = /^\/task_archive\/[^/]+\/?$/.test(location.pathname);
     if (!onContestProblems && !onProblemset && !onArchive) return;
+    if (!todoButtons && !(onProblemset && problemStatuses)) return;
 
     problemStatusEntries = [];
 
     for (const table of document.querySelectorAll('table')) {
       const targets = [];
       for (const tr of table.querySelectorAll('tbody tr')) {
-        if (tr.querySelector('.szkpp-todo-toggle')) continue;
+        if (tr.querySelector('.szkpp-todo-toggle') || tr.querySelector('.szkpp-problem-status')) continue;
         const found = metaFromRow(tr);
         if (found && found.link && found.link.parentElement) targets.push({ tr, ...found });
       }
-      for (const { tr, link, meta } of targets) {
-        const btn = makeToggleButton(meta);
-        if (onProblemset) {
+      for (const { link, meta } of targets) {
+        if (!onProblemset) {
+          if (todoButtons) link.insertAdjacentElement('afterend', makeToggleButton(meta));
+          continue;
+        }
+        let insertAfter = link;
+        if (problemStatuses) {
           const statusEl = document.createElement('span');
           statusEl.className = 'szkpp-problem-status';
-          link.insertAdjacentElement('afterend', statusEl);
-          statusEl.insertAdjacentElement('afterend', btn);
+          insertAfter.insertAdjacentElement('afterend', statusEl);
+          insertAfter = statusEl;
           problemStatusEntries.push({ el: statusEl, meta });
-        } else {
-          link.insertAdjacentElement('afterend', btn);
+        }
+        if (todoButtons) {
+          insertAfter.insertAdjacentElement('afterend', makeToggleButton(meta));
         }
       }
     }
@@ -1315,13 +1336,35 @@
     row.scrollIntoView({ block: 'center', inline: 'nearest' });
   }
 
-  function initTaskTools() {
+  function fixContactButton() {
+    const footer = document.querySelector('footer.footer');
+    const contact = document.getElementById('szkopul-contact-form-open-div');
+    if (!footer || !contact || footer.contains(contact)) return;
+    contact.classList.add('szkpp-contact-in-footer');
+    const button = contact.querySelector('#szkopul-contact-form-open');
+    if (button && !button.hasAttribute('aria-label')) {
+      button.setAttribute('aria-label', clean(button.textContent) || 'Kontakt');
+    }
+    const toggle = footer.querySelector('#dark-mode-toggle');
+    if (toggle && toggle.parentElement === footer) {
+      footer.insertBefore(contact, toggle);
+    } else {
+      footer.append(contact);
+    }
+  }
+
+  function initTaskTools(settings) {
+    const features = (settings && settings.features) || SPP.DEFAULT_SETTINGS.features;
+    const todoButtons = features.todoButtons !== false;
+    const problemStatuses = features.problemStatuses !== false;
     const onProblemset = /^\/problemset\/?$/.test(location.pathname);
+    const trackStatuses = onProblemset && problemStatuses;
     const user = getUsername();
+
     SPP.read('todo')
       .then(async (todo) => {
         state.todo = todo.filter(isTaskTodoItem);
-        if (onProblemset) {
+        if (trackStatuses) {
           const cached = await SPP.read('activity', null);
           if (cached && cached.user === user && cached.submissions) {
             activity = { ...cached, loaded: true };
@@ -1331,11 +1374,13 @@
             activity = { user: '', submissions: {}, complete: false, fullRefreshAt: 0, loaded: false };
           }
         }
-        injectTableButtons();
-        injectProblemButton();
-        updateAllTaskButtons();
+        injectTableButtons(features);
+        if (todoButtons) {
+          injectProblemButton();
+          updateAllTaskButtons();
+        }
         focusTaskFromHash();
-        if (onProblemset) {
+        if (trackStatuses) {
           updateProblemStatuses();
           if (user) syncActivity(user).then(updateProblemStatuses).catch(() => {});
         }
@@ -1349,8 +1394,8 @@
         const next = Array.isArray(value) ? value.filter(isTaskTodoItem) : [];
         if (JSON.stringify(next) === JSON.stringify(state.todo)) return;
         state.todo = next;
-        updateAllTaskButtons();
-      } else if (name === 'activity' && onProblemset) {
+        if (todoButtons) updateAllTaskButtons();
+      } else if (name === 'activity' && trackStatuses) {
         if (activitySyncing || !value || value.v !== ACTIVITY_VERSION || value.user !== activity.user) return;
         activity = { ...value, loaded: true };
         updateProblemStatuses();
@@ -1359,9 +1404,10 @@
   }
 
   async function start() {
+    const settings = await settingsPromise;
+    currentSettings = settings;
+    fixContactButton();
     if (IS_HOME) {
-      const settings = await settingsPromise;
-      currentSettings = settings;
       if (!settings.home.enabled) {
         window.clearTimeout(pendingFallback);
         document.documentElement.classList.remove('szkpp-home-pending');
@@ -1369,7 +1415,7 @@
       }
       initHome(settings).catch((err) => console.warn('[szkopul++] home init failed', err));
     } else {
-      initTaskTools();
+      initTaskTools(settings);
     }
   }
 
