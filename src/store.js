@@ -1,4 +1,4 @@
-/* szkopul++ — tiny chrome.storage wrapper shared by content scripts. */
+/* szkopul++ — tiny chrome.storage wrapper shared by content scripts and popup. */
 (function () {
   'use strict';
 
@@ -8,7 +8,37 @@
     todo: 'szkpp.todo',
     activity: 'szkpp.activity',
     contests: 'szkpp.contests',
+    settings: 'szkpp.settings',
   };
+
+  const DEFAULT_SETTINGS = {
+    home: {
+      enabled: true,
+      elements: {
+        logo: true,
+        search: true,
+        heatmap: true,
+        contests: true,
+        todo: true,
+      },
+    },
+  };
+
+  function normalizeSettings(raw) {
+    const source = raw && typeof raw === 'object' ? raw : {};
+    const home = source.home && typeof source.home === 'object' ? source.home : {};
+    const sourceElements = home.elements && typeof home.elements === 'object' ? home.elements : {};
+    const elements = {};
+    for (const key of Object.keys(DEFAULT_SETTINGS.home.elements)) {
+      elements[key] = sourceElements[key] !== false;
+    }
+    return {
+      home: {
+        enabled: home.enabled !== false,
+        elements,
+      },
+    };
+  }
 
   async function read(name, fallback = []) {
     const key = KEYS[name] || name;
@@ -22,6 +52,22 @@
     await api.storage.local.set({ [key]: value });
   }
 
+  async function readSettings() {
+    let raw = null;
+    try {
+      raw = await read('settings', null);
+    } catch (err) {
+      raw = null;
+    }
+    return normalizeSettings(raw);
+  }
+
+  async function writeSettings(value) {
+    const normalized = normalizeSettings(value);
+    await write('settings', normalized);
+    return normalized;
+  }
+
   function onChange(callback) {
     api.storage.onChanged.addListener((changes, area) => {
       if (area !== 'local') return;
@@ -31,5 +77,14 @@
     });
   }
 
-  globalThis.SzkopulPP = { read, write, onChange };
+  globalThis.SzkopulPP = {
+    read,
+    write,
+    onChange,
+    readSettings,
+    writeSettings,
+    normalizeSettings,
+    DEFAULT_SETTINGS,
+    KEYS,
+  };
 })();

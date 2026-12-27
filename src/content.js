@@ -6,6 +6,11 @@
   if (!SPP) return;
 
   const IS_HOME = location.pathname === '/';
+  const settingsPromise = IS_HOME
+    ? SPP.readSettings().catch(() => SPP.normalizeSettings(null))
+    : Promise.resolve(SPP.normalizeSettings(null));
+  let currentSettings = null;
+  let homeApplyHook = null;
   let pendingFallback = 0;
   if (IS_HOME) {
     const markPending = () => {
@@ -58,6 +63,19 @@
   let activitySyncing = false;
   let renderTodoHook = null;
   let problemStatusEntries = [];
+
+  SPP.onChange((name, value) => {
+    if (name !== 'settings' || !IS_HOME) return;
+    const next = SPP.normalizeSettings(value);
+    const prev = currentSettings;
+    currentSettings = next;
+    if (!prev) return;
+    if (prev.home.enabled !== next.home.enabled) {
+      window.location.reload();
+      return;
+    }
+    if (next.home.enabled && homeApplyHook) homeApplyHook(next.home.elements);
+  });
 
   function clean(text) {
     return (text || '').replace(/\s+/g, ' ').trim();
@@ -438,7 +456,7 @@
     }
   }
 
-  async function initHome() {
+  async function initHome(initialSettings) {
     const container = document.querySelector('.szkopul-dashboard__container.body, .container.body');
     if (!container || container.dataset.szkppHome) return;
 
@@ -471,6 +489,30 @@
     function hideSearch() {
       searchPanel.hidden = true;
       searchState.active = -1;
+    }
+
+    function applyHomeSettings(elements) {
+      const brand = document.querySelector('.szkpp-brand');
+      const activity = document.querySelector('.szkpp-activity');
+      const contests = document.querySelector('.szkpp-contests');
+      const todo = document.querySelector('.szkpp-todo');
+      const center = document.querySelector('.szkpp-center');
+      const hero = document.querySelector('.szkpp-hero');
+      const grid = document.querySelector('.szkpp-grid');
+      if (!grid) return;
+      if (brand) brand.hidden = !elements.logo;
+      if (searchRoot) searchRoot.hidden = !elements.search;
+      if (!elements.search) hideSearch();
+      if (activity) activity.hidden = !elements.heatmap;
+      if (contests) contests.hidden = !elements.contests;
+      if (todo) todo.hidden = !elements.todo;
+      const heroHidden = !elements.logo && !elements.search;
+      if (hero) hero.hidden = heroHidden;
+      const centerHidden = heroHidden && !elements.heatmap;
+      if (center) center.hidden = centerHidden;
+      grid.classList.toggle('szkpp-hide-contests', !elements.contests);
+      grid.classList.toggle('szkpp-hide-todo', !elements.todo);
+      grid.classList.toggle('szkpp-hide-center', centerHidden);
     }
 
     function setSearchActive(index) {
@@ -938,6 +980,9 @@
     });
 
     /* Initial paint: render cached data while the page is still hidden. */
+    const homeSettings = (initialSettings && initialSettings.home) || SPP.normalizeSettings(initialSettings).home;
+    homeApplyHook = applyHomeSettings;
+    applyHomeSettings(homeSettings.elements);
     renderTodoHook = renderTodo;
     const user = getUsername();
     activity = { user, submissions: {}, complete: false, fullRefreshAt: 0, loaded: false };
@@ -1313,9 +1358,16 @@
     });
   }
 
-  function start() {
+  async function start() {
     if (IS_HOME) {
-      initHome().catch((err) => console.warn('[szkopul++] home init failed', err));
+      const settings = await settingsPromise;
+      currentSettings = settings;
+      if (!settings.home.enabled) {
+        window.clearTimeout(pendingFallback);
+        document.documentElement.classList.remove('szkpp-home-pending');
+        return;
+      }
+      initHome(settings).catch((err) => console.warn('[szkopul++] home init failed', err));
     } else {
       initTaskTools();
     }

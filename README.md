@@ -4,7 +4,7 @@ Some QoL improvements for [Szkopuł](https://szkopul.edu.pl):
 
 ## Key features:
 
-- A cool new minimal homepage
+- A cool new minimal homepage (toggle it and its individual elements from the extension popup)
 - Todo list for problems
 - a fucking heatmap 🔥🔥🔥🔥🔥
 

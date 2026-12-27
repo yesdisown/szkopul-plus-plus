@@ -53,6 +53,7 @@ body.szkpp-home-page #szkopul-contact-form-open-div {
 }
 
 .szkpp-grid {
+  --side: 280px;
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
@@ -60,11 +61,52 @@ body.szkpp-home-page #szkopul-contact-form-open-div {
   margin: 0 auto;
   padding: 24px;
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr) 280px;
+  grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
   grid-template-areas: "contests center todo";
   column-gap: 24px;
   row-gap: 24px;
   align-items: stretch;
+}
+
+.szkpp-home [hidden] {
+  display: none !important;
+}
+
+.szkpp-grid.szkpp-hide-contests {
+  grid-template-columns: minmax(0, 1fr) var(--side);
+  grid-template-areas: "center todo";
+}
+
+.szkpp-grid.szkpp-hide-todo {
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  grid-template-areas: "contests center";
+}
+
+.szkpp-grid.szkpp-hide-contests.szkpp-hide-todo {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "center";
+}
+
+.szkpp-grid.szkpp-hide-center {
+  grid-template-columns: var(--side) var(--side);
+  grid-template-areas: "contests todo";
+  justify-content: space-between;
+}
+
+.szkpp-grid.szkpp-hide-center.szkpp-hide-contests {
+  grid-template-columns: var(--side);
+  grid-template-areas: "todo";
+  justify-content: center;
+}
+
+.szkpp-grid.szkpp-hide-center.szkpp-hide-todo {
+  grid-template-columns: var(--side);
+  grid-template-areas: "contests";
+  justify-content: center;
+}
+
+.szkpp-grid.szkpp-hide-center.szkpp-hide-contests.szkpp-hide-todo {
+  display: none;
 }
 
 .szkpp-contests { grid-area: contests; }
@@ -613,7 +655,7 @@ html[data-darkreader-scheme="dark"] .szkpp-brand img {
 @media (max-width: 1439.98px) and (min-width: 1366px) {
   .szkpp-grid {
     padding: 20px;
-    grid-template-columns: 248px minmax(0, 1fr) 248px;
+    --side: 248px;
     column-gap: 20px;
     row-gap: 20px;
   }
@@ -626,7 +668,7 @@ html[data-darkreader-scheme="dark"] .szkpp-brand img {
 @media (max-width: 1365.98px) and (min-width: 1280px) {
   .szkpp-grid {
     padding: 16px;
-    grid-template-columns: 240px minmax(0, 1fr) 240px;
+    --side: 240px;
     column-gap: 16px;
     row-gap: 16px;
   }
@@ -649,6 +691,36 @@ html[data-darkreader-scheme="dark"] .szkpp-brand img {
     row-gap: 32px;
     padding: 32px 32px 40px;
     max-width: 1100px;
+  }
+  .szkpp-grid.szkpp-hide-contests {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "center" "todo";
+    justify-content: normal;
+  }
+  .szkpp-grid.szkpp-hide-todo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "center" "contests";
+    justify-content: normal;
+  }
+  .szkpp-grid.szkpp-hide-contests.szkpp-hide-todo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "center";
+  }
+  .szkpp-grid.szkpp-hide-center {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "contests todo";
+    justify-content: normal;
+  }
+  .szkpp-grid.szkpp-hide-center.szkpp-hide-contests {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "todo";
+  }
+  .szkpp-grid.szkpp-hide-center.szkpp-hide-todo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "contests";
+  }
+  .szkpp-grid.szkpp-hide-center.szkpp-hide-contests.szkpp-hide-todo {
+    display: none;
   }
   .szkpp-center { gap: 32px; }
   .szkpp-brand img { height: 184px; }
@@ -676,6 +748,36 @@ html[data-darkreader-scheme="dark"] .szkpp-brand img {
     row-gap: 24px;
     column-gap: 0;
     padding: 24px 16px 32px;
+  }
+  .szkpp-grid.szkpp-hide-contests {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "center" "todo";
+    justify-content: normal;
+  }
+  .szkpp-grid.szkpp-hide-todo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "center" "contests";
+    justify-content: normal;
+  }
+  .szkpp-grid.szkpp-hide-contests.szkpp-hide-todo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "center";
+  }
+  .szkpp-grid.szkpp-hide-center {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "contests" "todo";
+    justify-content: normal;
+  }
+  .szkpp-grid.szkpp-hide-center.szkpp-hide-contests {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "todo";
+  }
+  .szkpp-grid.szkpp-hide-center.szkpp-hide-todo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "contests";
+  }
+  .szkpp-grid.szkpp-hide-center.szkpp-hide-contests.szkpp-hide-todo {
+    display: none;
   }
   .szkpp-center { gap: 28px; }
   .szkpp-hero { gap: 16px; }
