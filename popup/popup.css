@@ -233,26 +233,57 @@ body {
 }
 
 /* Virtual contest section */
-.virtual-head {
+#virtual-card .virtual-toggle-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--cap-bg);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.virtual-head-actions {
-  display: flex;
+#virtual-card .virtual-toggle-head:hover {
+  background: var(--hover-bg);
+}
+
+#virtual-card .virtual-toggle-head:focus-visible {
+  outline: 2px solid var(--switch-on);
+  outline-offset: -2px;
+}
+
+#virtual-card.is-open .virtual-toggle-head {
+  border-bottom: 1px solid var(--card-border);
+}
+
+.virtual-head-right {
+  display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 8px;
 }
 
-.virtual-status {
+.virtual-chevron {
   flex: none;
   color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.virtual-toggle-head[aria-expanded="true"] .virtual-chevron {
+  transform: rotate(180deg);
+}
+
+.virtual-status {
+  color: var(--muted);
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .virtual-status.is-running {
@@ -260,7 +291,14 @@ body {
 }
 
 .virtual-body {
-  padding: 8px 12px 10px;
+  padding: 10px 12px 12px;
+}
+
+.virtual-task-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
 }
 
 .virtual-label {
@@ -273,47 +311,19 @@ body {
   font-size: 12px;
 }
 
-.link-btn {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.link-btn:hover:not(:disabled) {
-  color: var(--heading);
-  text-decoration: underline;
-}
-
-.link-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
 .virtual-task-list {
-  max-height: 84px;
-  margin: 0;
-  padding: 0;
+  max-height: 108px;
   overflow-y: auto;
   border: 1px solid var(--divider);
   border-radius: 4px;
-  list-style: none;
 }
 
-.virtual-task-item {
+.virtual-task-list .list-group-item {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 5px 8px;
-  border-top: 1px solid var(--divider);
   font-size: 13px;
-}
-
-.virtual-task-item:first-child {
-  border-top: 0;
 }
 
 .virtual-task-link {
@@ -336,30 +346,14 @@ body {
   font-size: 11px;
 }
 
-.virtual-task-remove {
-  display: inline-flex;
+.virtual-task-list .icon-btn {
   flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
+  width: 22px;
+  height: 22px;
+  font-size: 15px;
 }
 
-.virtual-task-remove:hover {
-  background: var(--hover-bg);
-  color: var(--heading);
-}
-
-.virtual-empty {
+.virtual-empty-item {
   padding: 8px;
   border: 1px solid var(--divider);
   border-radius: 4px;
@@ -381,102 +375,12 @@ body {
   gap: 4px;
 }
 
-.preset-btn {
-  padding: 3px 7px;
-  border: 1px solid var(--card-border);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--fg);
-  font: inherit;
-  font-size: 11px;
-  line-height: 1.3;
-  cursor: pointer;
+.form-control.virtual-duration-input {
+  width: 64px;
 }
 
-.preset-btn:hover {
-  background: var(--hover-bg);
-}
-
-.preset-btn.is-active {
-  border-color: var(--switch-on);
-  background: var(--switch-on);
-  color: #fff;
-}
-
-.virtual-duration-input {
-  width: 58px;
-  padding: 3px 6px;
-  border: 1px solid var(--card-border);
-  border-radius: 4px;
-  background: var(--card-bg);
-  color: var(--fg);
-  font: inherit;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.virtual-duration-input:focus {
-  border-color: var(--switch-on);
-  outline: 2px solid var(--switch-on);
-  outline-offset: 0;
-}
-
-.virtual-switch-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  color: var(--fg);
-  font-size: 13px;
-}
-
-.virtual-start-btn,
-.virtual-primary-btn {
-  width: 100%;
-  margin-top: 8px;
-  padding: 6px 12px;
-  border: 1px solid var(--switch-on);
-  border-radius: 4px;
-  background: var(--switch-on);
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  line-height: 1.5;
-  cursor: pointer;
-}
-
-.virtual-start-btn:hover:not(:disabled),
-.virtual-primary-btn:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-
-.virtual-start-btn:disabled,
-.virtual-primary-btn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.virtual-stop-btn,
-.virtual-secondary-btn {
-  padding: 4px 9px;
-  border: 1px solid var(--card-border);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--fg);
-  font: inherit;
-  font-size: 12px;
-  line-height: 1.4;
-  cursor: pointer;
-}
-
-.virtual-stop-btn:hover,
-.virtual-secondary-btn:hover:not(:disabled) {
-  background: var(--hover-bg);
-}
-
-.virtual-secondary-btn:disabled {
-  opacity: 0.5;
-  cursor: default;
+.virtual-start-btn {
+  margin-top: 10px;
 }
 
 .virtual-run-top {
@@ -488,10 +392,9 @@ body {
 
 .virtual-timer {
   color: var(--heading);
-  font-size: 32px;
+  font-size: 26px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  letter-spacing: 0.01em;
   line-height: 1.1;
 }
 
@@ -502,106 +405,128 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.virtual-result-loading,
-.virtual-result-error {
-  padding: 2px 0 6px;
+.virtual-finished-note {
+  margin: 0 0 10px;
   color: var(--muted);
   font-size: 13px;
 }
 
-.virtual-result-error {
-  color: #dc3545;
-}
-
-:root[data-bs-theme="dark"] .virtual-result-error {
-  color: #e35d6a;
-}
-
-.virtual-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 10px;
-  margin-bottom: 8px;
-}
-
-.virtual-stat-value {
-  color: var(--heading);
-  font-size: 17px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.virtual-stat-label {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.virtual-table-wrap {
-  max-height: 172px;
-  overflow: auto;
-  border: 1px solid var(--divider);
+/* Bootstrap-like controls matching Szkopuł */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
   border-radius: 4px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  cursor: pointer;
 }
 
-.virtual-table {
-  width: 100%;
-  border-collapse: collapse;
+.btn:hover:not(:disabled) {
+  background: var(--hover-bg);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--switch-on);
+  outline-offset: 1px;
+}
+
+.btn-sm {
+  padding: 3px 8px;
   font-size: 12px;
 }
 
-.virtual-table th,
-.virtual-table td {
-  padding: 5px 7px;
-  border-bottom: 1px solid var(--divider);
-  text-align: left;
-  vertical-align: middle;
+.btn-primary {
+  border-color: var(--switch-on);
+  background: var(--switch-on);
+  color: #fff;
 }
 
-.virtual-table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+.btn-primary:hover:not(:disabled) {
+  background: var(--switch-on);
+  filter: brightness(1.08);
+}
+
+.btn-outline-secondary {
+  border-color: var(--card-border);
+  background: transparent;
+  color: var(--fg);
+}
+
+.btn-outline-secondary:hover:not(:disabled) {
+  background: var(--hover-bg);
+}
+
+.btn-outline-danger {
+  border-color: #dc3545;
+  color: #dc3545;
+}
+
+:root[data-bs-theme="dark"] .btn-outline-danger {
+  border-color: #e35d6a;
+  color: #e35d6a;
+}
+
+.btn-outline-danger:hover:not(:disabled) {
+  background: rgba(220, 53, 69, 0.08);
+}
+
+.btn-link {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--switch-on);
+}
+
+.btn-link:hover:not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+}
+
+.w-100 {
+  width: 100%;
+}
+
+.form-control {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 4px;
   background: var(--card-bg);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 500;
-  white-space: nowrap;
+  color: var(--fg);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-.virtual-table td.num,
-.virtual-table th.num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.form-control-sm {
+  padding: 3px 8px;
+  font-size: 12px;
 }
 
-.virtual-table tr:last-child td {
-  border-bottom: 0;
+.form-control:focus {
+  border-color: var(--switch-on);
+  outline: 2px solid rgba(13, 110, 253, 0.25);
+  outline-offset: 0;
 }
 
-.virtual-table .virtual-task-link {
-  display: inline;
+.font-monospace {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
-.virtual-table .virtual-task-code {
-  margin-left: 3px;
-}
-
-.virtual-result-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.virtual-result-actions .virtual-primary-btn,
-.virtual-result-actions .virtual-secondary-btn {
-  flex: 1 1 0;
-  width: auto;
-  margin-top: 0;
-}
-
-/* Recommendation dialog */
+/* Recommendation modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -616,22 +541,19 @@ body {
 .modal-dialog {
   width: 100%;
   max-width: 300px;
-  padding: 14px;
-  border: 1px solid var(--card-border);
-  border-radius: 6px;
-  background: var(--card-bg);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
-.modal-dialog h3 {
-  margin: 0 0 6px;
-  color: var(--heading);
-  font-size: 15px;
-  font-weight: 600;
+.modal-dialog .card-header {
+  border-bottom: 1px solid var(--card-border);
 }
 
-.modal-dialog p {
-  margin: 0 0 12px;
+.modal-body {
+  padding: 10px 12px 12px;
+}
+
+.modal-body p {
+  margin: 0 0 10px;
   color: var(--muted);
   font-size: 13px;
   line-height: 1.45;
@@ -644,13 +566,6 @@ body {
   gap: 6px;
 }
 
-.modal-actions .virtual-primary-btn,
-.modal-actions .virtual-secondary-btn {
-  width: 100%;
-  margin-top: 0;
-}
-
-.modal-actions .link-btn {
+.modal-actions .btn-link {
   align-self: center;
-  margin-top: 2px;
 }

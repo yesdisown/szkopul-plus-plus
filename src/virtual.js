@@ -113,7 +113,6 @@
     const source = raw && typeof raw === 'object' ? raw : {};
     return {
       durationMin: normalizeDurationMin(source.durationMin),
-      hideResults: source.hideResults !== false,
       tasks: normalizeTaskList(source.tasks),
     };
   }
@@ -160,8 +159,6 @@
       startedAt,
       endsAt,
       durationMin: normalizeDurationMin(raw.durationMin, fallbackDuration),
-      hideResults: raw.hideResults !== false,
-      dismissed: raw.dismissed === true,
       result: normalizeResult(raw.result),
     };
   }
@@ -177,21 +174,6 @@
 
   function isRunning(run, now) {
     return !!(run && now < run.endsAt);
-  }
-
-  function shouldHideResults(state, now) {
-    const run = state && state.run;
-    return !!(run && run.hideResults !== false && now < run.endsAt);
-  }
-
-  function effectiveVisibility(settings, state, now) {
-    const results = (settings && settings.results) || {};
-    const virtualHide = shouldHideResults(state, now);
-    return {
-      hideTask: results.showTaskResults === false || virtualHide,
-      hideSubmission: results.showSubmissionResults === false || virtualHide,
-      hideInitial: results.showInitialResults === false,
-    };
   }
 
   function formatClock(ms) {
@@ -476,8 +458,6 @@
     normalizeRun,
     normalizeState,
     isRunning,
-    shouldHideResults,
-    effectiveVisibility,
     formatClock,
     formatElapsed,
     formatTime,

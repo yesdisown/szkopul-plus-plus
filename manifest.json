@@ -4,7 +4,6 @@
   "version": "0.4.1",
   "description": "Some QoL improvements for Szkopuł.",
   "permissions": ["storage"],
-  "host_permissions": ["https://szkopul.edu.pl/*"],
   "action": {
     "default_popup": "popup/popup.html",
     "default_title": "szkopuł++",
