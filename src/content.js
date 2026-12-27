@@ -161,9 +161,9 @@
                 <div class="szkpp-hm-months" id="szkpp-hm-months" aria-hidden="true"></div>
                 <div class="szkpp-hm-body">
                   <div class="szkpp-hm-days" aria-hidden="true">
-                    <span style="top: 0">Pon</span>
-                    <span style="top: calc(2 * (var(--cell) + var(--gap)))">Śr</span>
-                    <span style="top: calc(4 * (var(--cell) + var(--gap)))">Pt</span>
+                    <span style="grid-row: 1">Pon</span>
+                    <span style="grid-row: 3">Śr</span>
+                    <span style="grid-row: 5">Pt</span>
                   </div>
                   <div class="szkpp-hm-grid" id="szkpp-hm-grid" role="img" aria-label="Aktywność z ostatniego roku"></div>
                 </div>
@@ -481,6 +481,29 @@
     container.dataset.szkppHome = '1';
     container.innerHTML = HOME_HTML;
     buildHeatmap();
+
+    function fitHeatmap() {
+      const activity = document.querySelector('.szkpp-activity');
+      if (!activity) return;
+      const width = activity.clientWidth;
+      if (!width) return;
+      const styles = getComputedStyle(activity);
+      const gap = parseFloat(styles.getPropertyValue('--gap')) || 0;
+      const daycol = parseFloat(styles.getPropertyValue('--daycol')) || 0;
+      const daygap = parseFloat(styles.getPropertyValue('--daygap')) || 0;
+      const available = width - daycol - daygap - 52 * gap;
+      const cell = Math.max(2, Math.min(11, Math.floor((available / 53) * 100) / 100));
+      activity.style.setProperty('--cell', cell + 'px');
+    }
+    fitHeatmap();
+    window.addEventListener('resize', fitHeatmap);
+    if (window.ResizeObserver) {
+      const activityEl = document.querySelector('.szkpp-activity');
+      if (activityEl) {
+        const heatmapObserver = new ResizeObserver(fitHeatmap);
+        heatmapObserver.observe(activityEl);
+      }
+    }
 
     const contestList = document.getElementById('szkpp-contest-list');
     const todoList = document.getElementById('szkpp-todo-list');
@@ -1052,7 +1075,10 @@
       if (revealed) return;
       revealed = true;
       window.clearTimeout(pendingFallback);
-      const finish = () => document.documentElement.classList.remove('szkpp-home-pending');
+      const finish = () => {
+        document.documentElement.classList.remove('szkpp-home-pending');
+        fitHeatmap();
+      };
       requestAnimationFrame(() => requestAnimationFrame(finish));
       window.setTimeout(finish, 120);
     };
