@@ -225,9 +225,7 @@
     return value.toLocaleString('pl-PL', { maximumFractionDigits: 2 });
   }
 
-  function getVirtualTargetTasks(state, now) {
-    const run = state.run;
-    if (run && now < run.endsAt) return run.tasks;
+  function getVirtualTargetTasks(state) {
     return state.draft.tasks;
   }
 
@@ -243,9 +241,7 @@
   }
 
   function updateVirtualButtons() {
-    const selected = new Set(
-      getVirtualTargetTasks(currentVirtual, Date.now()).map((task) => task.id)
-    );
+    const selected = new Set(getVirtualTargetTasks(currentVirtual).map((task) => task.id));
     for (let i = virtualButtons.length - 1; i >= 0; i--) {
       const entry = virtualButtons[i];
       if (!entry.btn.isConnected) {
@@ -290,10 +286,8 @@
     const wanted = SV.normalizeTaskList(tasks);
     if (!wanted.length) return;
     try {
-      await updateVirtualState((state, now) => {
-        const run = state.run;
-        const running = !!(run && now < run.endsAt);
-        const list = running ? run.tasks : state.draft.tasks;
+      await updateVirtualState((state) => {
+        const list = state.draft.tasks;
         const selected = new Set(list.map((task) => task.id));
         const allAdded = wanted.every((task) => selected.has(task.id));
         if (allAdded) {
@@ -304,7 +298,6 @@
           const merged = SV.normalizeTaskList([...list, ...wanted]);
           list.splice(0, list.length, ...merged);
         }
-        if (running) run.result = null;
       });
     } catch (err) {
       if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] virtual list update failed', err);
@@ -465,17 +458,19 @@
     }
     el.innerHTML = `<div class="card szkpp-vresults-card">${inner}</div>`;
     el.scrollTop = scrollTop;
-    const closeBtn = el.querySelector('.szkpp-vresults-close');
-    if (closeBtn) {
-      closeBtn.addEventListener('click', () => {
-        updateVirtualState((state) => {
-          if (!state.run) return false;
-          state.run.resultsClosed = true;
-        }).catch((err) => {
-          if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] virtual results close failed', err);
-        });
+    const closeResults = () => {
+      updateVirtualState((state) => {
+        if (!state.run) return false;
+        state.run.resultsClosed = true;
+      }).catch((err) => {
+        if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] virtual results close failed', err);
       });
-    }
+    };
+    el.onclick = (event) => {
+      if (event.target === el) closeResults();
+    };
+    const closeBtn = el.querySelector('.szkpp-vresults-close');
+    if (closeBtn) closeBtn.addEventListener('click', closeResults);
     const retryBtn = el.querySelector('.szkpp-vresults-retry');
     if (retryBtn) {
       retryBtn.addEventListener('click', () => {

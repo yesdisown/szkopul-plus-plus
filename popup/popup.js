@@ -34,7 +34,6 @@
 
   const virtualSetup = $('virtual-setup');
   const virtualRun = $('virtual-run');
-  const virtualFinished = $('virtual-finished');
   const virtualClear = $('virtual-clear');
   const virtualTaskList = $('virtual-task-list');
   const virtualEmpty = $('virtual-empty');
@@ -44,7 +43,6 @@
   const virtualTimer = $('virtual-timer');
   const virtualStop = $('virtual-stop');
   const virtualRunTaskList = $('virtual-run-task-list');
-  const virtualNew = $('virtual-new');
   const virtualShowResults = $('virtual-show-results');
   const warnModal = $('virtual-warn-modal');
   const warnEnable = $('virtual-warn-enable');
@@ -161,8 +159,7 @@
 
   function getVirtualMode() {
     const run = virtualState.run;
-    if (!run) return 'setup';
-    return Date.now() < run.endsAt ? 'run' : 'finished';
+    return run && Date.now() < run.endsAt ? 'run' : 'setup';
   }
 
   function updateVirtualEntryStatus() {
@@ -219,13 +216,17 @@
   virtualHours.addEventListener('change', onTimeChange);
   virtualMinutes.addEventListener('change', onTimeChange);
 
-  function taskListHtml(tasks) {
+  function taskListHtml(tasks, removable) {
     return tasks
       .map((task) => {
         return `<li class="list-group-item">
           <a class="virtual-task-link" href="${esc(SV.ORIGIN + task.url)}" target="_blank" rel="noopener" title="${esc(task.name)}">${esc(task.name)}</a>
           ${task.code ? `<span class="virtual-task-code">${esc(task.code)}</span>` : ''}
-          <button type="button" class="icon-btn" data-virtual-remove="${esc(task.id)}" title="Usuń" aria-label="Usuń ${esc(task.name)}">&times;</button>
+          ${
+            removable
+              ? `<button type="button" class="icon-btn" data-virtual-remove="${esc(task.id)}" title="Usuń" aria-label="Usuń ${esc(task.name)}">&times;</button>`
+              : ''
+          }
         </li>`;
       })
       .join('');
@@ -233,12 +234,14 @@
 
   function renderVirtualSetup() {
     const tasks = virtualState.draft.tasks;
-    virtualTaskList.innerHTML = taskListHtml(tasks);
+    virtualTaskList.innerHTML = taskListHtml(tasks, true);
     virtualTaskList.hidden = tasks.length === 0;
     virtualEmpty.hidden = tasks.length > 0;
     virtualClear.disabled = tasks.length === 0;
     renderTimeInputs();
     virtualStart.disabled = tasks.length === 0;
+    const run = virtualState.run;
+    virtualShowResults.hidden = !(run && Date.now() >= run.endsAt);
   }
 
   function updateVirtualRunTimer() {
@@ -250,7 +253,7 @@
   function renderVirtualRun() {
     const run = virtualState.run;
     if (!run) return;
-    virtualRunTaskList.innerHTML = taskListHtml(run.tasks);
+    virtualRunTaskList.innerHTML = taskListHtml(run.tasks, false);
     virtualRunTaskList.hidden = run.tasks.length === 0;
     updateVirtualRunTimer();
   }
@@ -261,7 +264,6 @@
     virtualMode = mode;
     virtualSetup.hidden = mode !== 'setup';
     virtualRun.hidden = mode !== 'run';
-    virtualFinished.hidden = mode !== 'finished';
     if (mode === 'setup') renderVirtualSetup();
     else if (mode === 'run') renderVirtualRun();
     updateVirtualEntryStatus();
@@ -295,27 +297,15 @@
     renderVirtual();
   }
 
-  function removeVirtualTask(id, fromRun) {
-    const list = fromRun ? virtualState.run && virtualState.run.tasks : virtualState.draft.tasks;
-    if (!list) return;
-    const index = list.findIndex((task) => task.id === id);
-    if (index < 0) return;
-    list.splice(index, 1);
-    if (fromRun && virtualState.run) virtualState.run.result = null;
-    saveVirtual();
-    renderVirtual();
-  }
-
   virtualTaskList.addEventListener('click', (event) => {
     const button = event.target.closest('[data-virtual-remove]');
     if (!button) return;
-    removeVirtualTask(button.dataset.virtualRemove, false);
-  });
-
-  virtualRunTaskList.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-virtual-remove]');
-    if (!button) return;
-    removeVirtualTask(button.dataset.virtualRemove, true);
+    const list = virtualState.draft.tasks;
+    const index = list.findIndex((task) => task.id === button.dataset.virtualRemove);
+    if (index < 0) return;
+    list.splice(index, 1);
+    saveVirtual();
+    renderVirtual();
   });
 
   virtualClear.addEventListener('click', () => {
@@ -396,18 +386,6 @@
     if (event.key !== 'Escape') return;
     if (!warnModal.hidden) closeWarnModal();
     if (!stopModal.hidden) stopModal.hidden = true;
-  });
-
-  virtualNew.addEventListener('click', () => {
-    const run = virtualState.run;
-    if (!run) return;
-    virtualState.draft = {
-      tasks: run.tasks.map((task) => ({ ...task })),
-      durationMin: SV.normalizeDurationMin(run.durationMin),
-    };
-    virtualState.run = null;
-    saveVirtual();
-    renderVirtual();
   });
 
   SPP.onChange((name, value) => {
