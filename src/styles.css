@@ -628,6 +628,54 @@ html[data-darkreader-scheme="dark"] .szkpp-brand img {
 .szkpp-cell.l3 { background-color: #30a14e; }
 .szkpp-cell.l4 { background-color: #216e39; }
 .szkpp-cell.future { background-color: transparent; }
+.szkpp-cell.outside { background-color: transparent !important; }
+
+.szkpp-hm-month {
+  width: min(280px, calc(100vw - 32px));
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.szkpp-hm-month-title {
+  margin: 0 0 8px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: inherit;
+  opacity: 0.85;
+}
+
+.szkpp-hm-month-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, var(--month-cell, 34px));
+  gap: 6px;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 10px;
+  line-height: 1;
+  text-align: center;
+  color: inherit;
+  opacity: 0.6;
+}
+
+.szkpp-hm-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, var(--month-cell, 34px));
+  grid-auto-rows: var(--month-cell, 34px);
+  gap: 6px;
+  justify-content: space-between;
+}
+
+.szkpp-cell.szkpp-hm-month-cell {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.szkpp-activity.is-month .szkpp-hm-foot {
+  padding-left: 0;
+}
 
 .szkpp-hm-foot {
   display: flex;
@@ -818,9 +866,6 @@ html[data-darkreader-scheme="dark"] .szkpp-brand img {
     display: none;
   }
   .szkpp-center { gap: 28px; }
-  .szkpp-activity { --gap: 1px; --daycol: 18px; --daygap: 4px; }
-  .szkpp-hm-months span,
-  .szkpp-hm-days { font-size: 10px; }
   .szkpp-hero { gap: 16px; }
   .szkpp-search .szkpp-search-input { font-size: 16px; }
   .szkpp-search-kbd { display: none; }
