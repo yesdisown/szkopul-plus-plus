@@ -43,9 +43,9 @@
   const virtualStart = $('virtual-start');
   const virtualTimer = $('virtual-timer');
   const virtualStop = $('virtual-stop');
-  const virtualRunMeta = $('virtual-run-meta');
   const virtualRunTaskList = $('virtual-run-task-list');
   const virtualNew = $('virtual-new');
+  const virtualShowResults = $('virtual-show-results');
   const warnModal = $('virtual-warn-modal');
   const warnEnable = $('virtual-warn-enable');
   const warnSkip = $('virtual-warn-skip');
@@ -180,33 +180,44 @@
       : 'Zakończony';
   }
 
-  function populateTimeSelectors() {
-    virtualHours.innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h}</option>`).join('');
-    virtualMinutes.innerHTML = Array.from(
-      { length: 60 },
-      (_, m) => `<option value="${m}">${String(m).padStart(2, '0')}</option>`
-    ).join('');
+  const MAX_TIME_MIN = 23 * 60 + 59;
+
+  function readTimeInputs() {
+    const hRaw = virtualHours.value.trim();
+    const mRaw = virtualMinutes.value.trim();
+    if (hRaw === '' || mRaw === '') return null;
+    const hours = Number(hRaw);
+    const minutes = Number(mRaw);
+    if (!Number.isFinite(hours) || !Number.isFinite(minutes) || hours < 0 || minutes < 0) return null;
+    return Math.min(23, Math.floor(hours)) * 60 + Math.min(59, Math.floor(minutes));
   }
 
-  function renderTimeSelectors() {
-    const total = Math.min(23 * 60 + 59, Math.max(1, SV.normalizeDurationMin(virtualState.draft.durationMin)));
+  function renderTimeInputs() {
+    const total = Math.min(MAX_TIME_MIN, Math.max(1, SV.normalizeDurationMin(virtualState.draft.durationMin)));
     virtualHours.value = String(Math.floor(total / 60));
     virtualMinutes.value = String(total % 60);
   }
 
-  function onTimeSelectChange() {
-    const hours = Number(virtualHours.value) || 0;
-    let minutes = Number(virtualMinutes.value) || 0;
-    if (hours === 0 && minutes === 0) {
-      minutes = 1;
-      virtualMinutes.value = '1';
-    }
-    virtualState.draft.durationMin = Math.min(23 * 60 + 59, hours * 60 + minutes);
+  function onTimeInput() {
+    const total = readTimeInputs();
+    if (total === null || total < 1) return;
+    virtualState.draft.durationMin = Math.min(MAX_TIME_MIN, total);
     saveVirtual();
   }
 
-  virtualHours.addEventListener('change', onTimeSelectChange);
-  virtualMinutes.addEventListener('change', onTimeSelectChange);
+  function onTimeChange() {
+    let total = readTimeInputs();
+    if (total === null || total < 1) total = 1;
+    total = Math.min(MAX_TIME_MIN, total);
+    virtualState.draft.durationMin = total;
+    renderTimeInputs();
+    saveVirtual();
+  }
+
+  virtualHours.addEventListener('input', onTimeInput);
+  virtualMinutes.addEventListener('input', onTimeInput);
+  virtualHours.addEventListener('change', onTimeChange);
+  virtualMinutes.addEventListener('change', onTimeChange);
 
   function taskListHtml(tasks) {
     return tasks
@@ -226,7 +237,7 @@
     virtualTaskList.hidden = tasks.length === 0;
     virtualEmpty.hidden = tasks.length > 0;
     virtualClear.disabled = tasks.length === 0;
-    renderTimeSelectors();
+    renderTimeInputs();
     virtualStart.disabled = tasks.length === 0;
   }
 
@@ -239,18 +250,8 @@
   function renderVirtualRun() {
     const run = virtualState.run;
     if (!run) return;
-    const count = run.tasks.length;
-    virtualRunMeta.textContent =
-      'Start ' +
-      SV.formatTime(run.startedAt) +
-      ' · koniec ' +
-      SV.formatTime(run.endsAt) +
-      ' · ' +
-      count +
-      ' ' +
-      plural(count, 'zadanie', 'zadania', 'zadań');
     virtualRunTaskList.innerHTML = taskListHtml(run.tasks);
-    virtualRunTaskList.hidden = count === 0;
+    virtualRunTaskList.hidden = run.tasks.length === 0;
     updateVirtualRunTimer();
   }
 
@@ -273,10 +274,11 @@
   function beginVirtualContest() {
     const tasks = SV.normalizeTaskList(virtualState.draft.tasks);
     if (!tasks.length) return;
-    let hours = Number(virtualHours.value) || 0;
-    let minutes = Number(virtualMinutes.value) || 0;
-    if (hours === 0 && minutes === 0) minutes = 1;
-    const durationMin = Math.min(23 * 60 + 59, Math.max(1, hours * 60 + minutes));
+    const parsed = readTimeInputs();
+    const durationMin = Math.min(
+      MAX_TIME_MIN,
+      Math.max(1, parsed === null || parsed < 1 ? virtualState.draft.durationMin : parsed)
+    );
     virtualState.draft.tasks = tasks;
     virtualState.draft.durationMin = durationMin;
     const now = Date.now();
@@ -286,6 +288,7 @@
       startedAt: now,
       endsAt: now + durationMin * 60000,
       durationMin,
+      resultsClosed: false,
       result: null,
     };
     saveVirtual();
@@ -375,7 +378,16 @@
     const run = virtualState.run;
     if (!run) return;
     run.endsAt = Math.max(run.startedAt, Date.now());
+    run.resultsClosed = false;
     run.result = null;
+    saveVirtual();
+    renderVirtual();
+  });
+
+  virtualShowResults.addEventListener('click', () => {
+    const run = virtualState.run;
+    if (!run) return;
+    run.resultsClosed = false;
     saveVirtual();
     renderVirtual();
   });
@@ -429,7 +441,6 @@
     if (mode === 'run' && !virtualView.hidden) updateVirtualRunTimer();
   }, 500);
 
-  populateTimeSelectors();
   Promise.all([
     SPP.readSettings().catch(() => SPP.normalizeSettings(null)),
     SPP.read('virtual', null).catch(() => null),

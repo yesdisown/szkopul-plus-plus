@@ -159,6 +159,7 @@
       startedAt,
       endsAt,
       durationMin: normalizeDurationMin(raw.durationMin, fallbackDuration),
+      resultsClosed: raw.resultsClosed === true,
       result: normalizeResult(raw.result),
     };
   }

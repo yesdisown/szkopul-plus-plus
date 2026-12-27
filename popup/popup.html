@@ -124,11 +124,13 @@
             <div class="list-group-item virtual-empty-item" id="virtual-empty">Brak zadań</div>
             <div class="virtual-duration-row">
               <span class="virtual-label">Czas</span>
-              <div class="virtual-time-selects">
-                <select class="form-select form-select-sm" id="virtual-hours" aria-label="Godziny"></select>
-                <span class="virtual-muted">h</span>
-                <select class="form-select form-select-sm" id="virtual-minutes" aria-label="Minuty"></select>
-                <span class="virtual-muted">min</span>
+              <div class="input-group input-group-sm virtual-time-group">
+                <input type="number" class="form-control" id="virtual-hours" min="0" max="23" step="1"
+                       inputmode="numeric" aria-label="Godziny">
+                <span class="input-group-text">h</span>
+                <input type="number" class="form-control" id="virtual-minutes" min="0" max="59" step="1"
+                       inputmode="numeric" aria-label="Minuty">
+                <span class="input-group-text">min</span>
               </div>
             </div>
             <button type="button" class="btn btn-primary w-100 virtual-start-btn" id="virtual-start" disabled>Rozpocznij</button>
@@ -139,13 +141,14 @@
               <div class="virtual-timer font-monospace" id="virtual-timer">00:00:00</div>
               <button type="button" class="btn btn-sm btn-outline-danger" id="virtual-stop">Zakończ</button>
             </div>
-            <div class="virtual-run-meta" id="virtual-run-meta"></div>
             <ul class="list-group virtual-task-list" id="virtual-run-task-list"></ul>
           </div>
 
           <div class="virtual-body" id="virtual-finished" hidden>
-            <p class="virtual-finished-note">Konkurs zakończony.</p>
-            <button type="button" class="btn btn-primary w-100" id="virtual-new">Nowy konkurs</button>
+            <div class="virtual-finished-actions">
+              <button type="button" class="btn btn-primary w-100" id="virtual-new">Nowy konkurs</button>
+              <button type="button" class="btn btn-outline-secondary w-100" id="virtual-show-results">Pokaż wyniki</button>
+            </div>
           </div>
         </div>
       </section>

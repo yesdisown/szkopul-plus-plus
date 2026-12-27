@@ -386,18 +386,13 @@
     );
   }
 
-  function virtualWidgetSummaryHtml(result) {
-    const stats = `<div class="szkpp-vw-stats">
-      <div><div class="szkpp-vw-stat-value">${SV.escapeHtml(formatVirtualPoints(result.totalScore))} / ${result.maxScore}</div><div class="szkpp-vw-stat-label">punkty</div></div>
-      <div><div class="szkpp-vw-stat-value">${result.solved} / ${result.tasks.length}</div><div class="szkpp-vw-stat-label">rozwiązane</div></div>
-      <div><div class="szkpp-vw-stat-value">${result.attempts}</div><div class="szkpp-vw-stat-label">zgłoszenia</div></div>
-      <div><div class="szkpp-vw-stat-value">${SV.formatElapsed(result.elapsedMs)}</div><div class="szkpp-vw-stat-label">czas</div></div>
-    </div>`;
+  function virtualResultsHtml(result) {
+    const taskCount = result.tasks.length;
     const rows = result.tasks.length
       ? result.tasks
           .map((task) => {
             return `<tr>
-              <td><a href="${SV.escapeHtml(SV.ORIGIN + task.url)}" class="text-decoration-none">${SV.escapeHtml(task.name)}</a>${
+              <td><a href="${SV.escapeHtml(SV.ORIGIN + task.url)}">${SV.escapeHtml(task.name)}</a>${
                 task.code ? ` <span class="text-muted">(${SV.escapeHtml(task.code)})</span>` : ''
               }</td>
               <td class="text-end">${task.best === null ? '—' : SV.escapeHtml(formatVirtualPoints(task.best))}</td>
@@ -407,53 +402,106 @@
           })
           .join('')
       : '<tr><td colspan="4" class="text-muted">Brak zadań</td></tr>';
-    return (
-      stats +
-      `<div class="table-responsive szkpp-vw-summary"><table class="table table-sm mb-0 align-middle">
-        <thead><tr><th>Zadanie</th><th class="text-end">Pkt</th><th class="text-end">Próby</th><th class="text-end" title="Czas do pierwszego wyniku 100">Czas</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table></div>`
-    );
+    return `<div class="page-header"><h2>Wyniki konkursu wirtualnego</h2></div>
+      <div class="card mb-4">
+        <div class="card-body py-3">
+          <div class="row text-center g-3">
+            <div class="col"><div class="fs-4 fw-semibold">${SV.escapeHtml(formatVirtualPoints(result.totalScore))} / ${result.maxScore}</div><div class="text-muted small">punkty</div></div>
+            <div class="col"><div class="fs-4 fw-semibold">${result.solved} / ${taskCount}</div><div class="text-muted small">rozwiązane zadania</div></div>
+            <div class="col"><div class="fs-4 fw-semibold">${result.attempts}</div><div class="text-muted small">zgłoszenia</div></div>
+            <div class="col"><div class="fs-4 fw-semibold">${SV.formatElapsed(result.elapsedMs)}</div><div class="text-muted small">czas</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-responsive">
+          <table class="table table-striped mb-0 align-middle">
+            <thead><tr><th>Zadanie</th><th class="text-end">Wynik</th><th class="text-end">Próby</th><th class="text-end">Czas do 100</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="mt-3"><button type="button" class="btn btn-outline-secondary szkpp-vresults-close">Wróć do Szkopuła</button></div>`;
+  }
+
+  function renderVirtualResults() {
+    const run = currentVirtual.run;
+    const finished = !!(run && Date.now() >= run.endsAt);
+    let el = document.getElementById('szkpp-vresults');
+    if (!finished || run.resultsClosed || !document.body) {
+      if (el) el.remove();
+      if (document.body) document.body.classList.remove('szkpp-vresults-open');
+      return;
+    }
+    const scrollTop = el ? el.scrollTop : 0;
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'szkpp-vresults';
+      el.className = 'szkpp-vresults';
+      document.body.appendChild(el);
+    }
+    document.body.classList.add('szkpp-vresults-open');
+    const key = run.id + ':' + run.endsAt + ':' + SV.tasksSignature(run.tasks);
+    const result = run.result && SV.resultIsFresh(run) ? run.result : null;
+    let inner;
+    if (result) {
+      inner = virtualResultsHtml(result);
+    } else if (summaryErrorKey === key) {
+      inner = `<div class="page-header"><h2>Wyniki konkursu wirtualnego</h2></div>
+        <p class="text-muted">Nie udało się wczytać wyników.</p>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-outline-secondary szkpp-vresults-retry">Ponów</button>
+          <button type="button" class="btn btn-outline-secondary szkpp-vresults-close">Wróć do Szkopuła</button>
+        </div>`;
+    } else {
+      inner = `<div class="page-header"><h2>Wyniki konkursu wirtualnego</h2></div>
+        <p class="text-muted">Liczę wyniki…</p>
+        <button type="button" class="btn btn-outline-secondary szkpp-vresults-close">Wróć do Szkopuła</button>`;
+    }
+    el.innerHTML = `<div class="container szkpp-vresults-container">${inner}</div>`;
+    el.scrollTop = scrollTop;
+    const closeBtn = el.querySelector('.szkpp-vresults-close');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        updateVirtualState((state) => {
+          if (!state.run) return false;
+          state.run.resultsClosed = true;
+        }).catch((err) => {
+          if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] virtual results close failed', err);
+        });
+      });
+    }
+    const retryBtn = el.querySelector('.szkpp-vresults-retry');
+    if (retryBtn) {
+      retryBtn.addEventListener('click', () => {
+        summaryAttempted.delete(key);
+        summaryErrorKey = '';
+        renderVirtualResults();
+        maybeComputeVirtualSummary(currentVirtual.run);
+      });
+    }
   }
 
   function renderVirtualWidget() {
     const run = currentVirtual.run;
     let el = document.getElementById('szkpp-vwidget');
-    if (!run || !document.body) {
+    const running = !!(run && Date.now() < run.endsAt);
+    if (!running || !document.body) {
       if (el) el.remove();
       return;
     }
-    const now = Date.now();
-    const running = now < run.endsAt;
-    const collapsed = running ? !!el && el.classList.contains('is-collapsed') : false;
+    const collapsed = !!el && el.classList.contains('is-collapsed');
     if (!el) {
       el = document.createElement('aside');
       el.id = 'szkpp-vwidget';
       el.setAttribute('aria-label', 'Wirtualny konkurs');
       document.body.appendChild(el);
     }
-    const key = run.id + ':' + run.endsAt + ':' + SV.tasksSignature(run.tasks);
-    let bodyHtml;
-    if (running) {
-      bodyHtml = virtualWidgetTasksHtml(run.tasks);
-    } else if (run.result && SV.resultIsFresh(run)) {
-      bodyHtml = virtualWidgetSummaryHtml(run.result);
-    } else if (summaryErrorKey === key) {
-      bodyHtml =
-        '<p class="small text-muted mb-2">Nie udało się wczytać wyników.</p>' +
-        '<button type="button" class="btn btn-sm btn-outline-secondary szkpp-vw-retry">Ponów</button>';
-    } else {
-      bodyHtml = '<p class="small text-muted mb-0">Liczę wyniki…</p>';
-    }
-    const right = running
-      ? `<span class="szkpp-vw-timer font-monospace">${SV.formatClock(run.endsAt - now)}</span>`
-      : '<span class="badge text-bg-secondary">Zakończony</span>';
-    el.className =
-      'card szkpp-vwidget' + (running ? '' : ' is-finished') + (collapsed ? ' is-collapsed' : '');
+    el.className = 'card szkpp-vwidget' + (collapsed ? ' is-collapsed' : '');
     el.innerHTML = `<div class="card-header szkpp-vw-head">
-        <span class="fw-semibold">${running ? 'Wirtualny konkurs' : 'Wyniki konkursu wirtualnego'}</span>
+        <span class="fw-semibold">Wirtualny konkurs</span>
         <div class="d-flex align-items-center gap-2">
-          ${right}
+          <span class="szkpp-vw-timer font-monospace">${SV.formatClock(run.endsAt - Date.now())}</span>
           <button type="button" class="btn btn-sm btn-outline-secondary szkpp-vw-collapse py-0 px-1" title="${
             collapsed ? 'Rozwiń' : 'Zwiń'
           }" aria-label="${collapsed ? 'Rozwiń' : 'Zwiń'} panel wirtualnego konkursu" aria-expanded="${!collapsed}">
@@ -461,7 +509,7 @@
           </button>
         </div>
       </div>
-      <div class="card-body szkpp-vw-body">${bodyHtml}</div>`;
+      <div class="card-body szkpp-vw-body">${virtualWidgetTasksHtml(run.tasks)}</div>`;
     const collapseBtn = el.querySelector('.szkpp-vw-collapse');
     if (collapseBtn) {
       collapseBtn.addEventListener('click', (event) => {
@@ -475,16 +523,6 @@
         );
         const icon = collapseBtn.querySelector('i');
         if (icon) icon.className = 'fa-solid ' + (nowCollapsed ? 'fa-chevron-up' : 'fa-chevron-down');
-      });
-    }
-    const retryBtn = el.querySelector('.szkpp-vw-retry');
-    if (retryBtn) {
-      retryBtn.addEventListener('click', (event) => {
-        event.preventDefault();
-        summaryAttempted.delete(key);
-        summaryErrorKey = '';
-        renderVirtualWidget();
-        maybeComputeVirtualSummary(currentVirtual.run);
       });
     }
   }
@@ -523,7 +561,7 @@
     } catch (err) {
       if (!SPP.isInvalidatedError(err)) {
         summaryErrorKey = key;
-        renderVirtualWidget();
+        renderVirtualResults();
       }
     } finally {
       summaryComputing = false;
@@ -536,6 +574,7 @@
       virtualTicker = 0;
     }
     renderVirtualWidget();
+    renderVirtualResults();
     updateVirtualWidgetTimer();
     const run = currentVirtual.run;
     if (!run) return;
@@ -549,6 +588,7 @@
         window.clearInterval(virtualTicker);
         virtualTicker = 0;
         renderVirtualWidget();
+        renderVirtualResults();
         updateVirtualWidgetTimer();
         if (current) maybeComputeVirtualSummary(current);
         return;
