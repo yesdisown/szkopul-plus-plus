@@ -18,6 +18,8 @@
   const homeEnabled = document.getElementById('home-enabled');
   const featureTodoButtons = document.getElementById('feature-todo-buttons');
   const featureSolveCounts = document.getElementById('feature-solve-counts');
+  const resultsTaskResults = document.getElementById('results-task-results');
+  const resultsSubmissionResults = document.getElementById('results-submission-results');
   const homeSettingsBtn = document.getElementById('home-settings-btn');
   const backBtn = document.getElementById('back-btn');
   const elementInputs = Array.from(document.querySelectorAll('[data-home-element]'));
@@ -28,6 +30,8 @@
     homeEnabled.checked = settings.home.enabled;
     featureTodoButtons.checked = settings.features.todoButtons;
     featureSolveCounts.checked = settings.features.solveCounts;
+    resultsTaskResults.checked = settings.results.showTaskResults;
+    resultsSubmissionResults.checked = settings.results.showSubmissionResults;
     for (const input of elementInputs) {
       const key = input.dataset.homeElement;
       input.checked = settings.home.elements[key] !== false;
@@ -65,6 +69,16 @@
 
   featureSolveCounts.addEventListener('change', () => {
     settings.features.solveCounts = featureSolveCounts.checked;
+    persist();
+  });
+
+  resultsTaskResults.addEventListener('change', () => {
+    settings.results.showTaskResults = resultsTaskResults.checked;
+    persist();
+  });
+
+  resultsSubmissionResults.addEventListener('change', () => {
+    settings.results.showSubmissionResults = resultsSubmissionResults.checked;
     persist();
   });
 

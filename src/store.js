@@ -27,6 +27,10 @@
       todoButtons: true,
       solveCounts: true,
     },
+    results: {
+      showTaskResults: true,
+      showSubmissionResults: true,
+    },
   };
 
   function normalizeSettings(raw) {
@@ -38,6 +42,7 @@
       elements[key] = sourceElements[key] !== false;
     }
     const features = source.features && typeof source.features === 'object' ? source.features : {};
+    const results = source.results && typeof source.results === 'object' ? source.results : {};
     return {
       home: {
         enabled: home.enabled !== false,
@@ -46,6 +51,10 @@
       features: {
         todoButtons: features.todoButtons !== false,
         solveCounts: features.solveCounts !== false,
+      },
+      results: {
+        showTaskResults: results.showTaskResults !== false,
+        showSubmissionResults: results.showSubmissionResults !== false,
       },
     };
   }

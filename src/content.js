@@ -70,6 +70,7 @@
     const next = SPP.normalizeSettings(value);
     const prev = currentSettings;
     currentSettings = next;
+    applyResultVisibility(next);
     if (!prev) return;
     if (IS_HOME) {
       if (prev.home.enabled !== next.home.enabled) {
@@ -124,6 +125,28 @@
 
   function isTaskTodoItem(item) {
     return !!(item && item.id && item.name && todoHref(item));
+  }
+
+  function markProblemsetResultCells() {
+    if (!/^\/problemset\/?$/.test(location.pathname)) return;
+    for (const table of document.querySelectorAll('table')) {
+      const headers = Array.from(table.querySelectorAll('thead th'));
+      const index = headers.findIndex((th) => /^(twój wynik|your score|your result)$/i.test(clean(th.textContent)));
+      if (index < 0) continue;
+      for (const row of table.querySelectorAll('tbody tr')) {
+        if (row.children.length === 1 && row.children[0].hasAttribute('colspan')) continue;
+        const cell = row.children[index];
+        if (cell) cell.classList.add('szkpp-task-result-cell');
+      }
+    }
+  }
+
+  function applyResultVisibility(settings) {
+    const normalized = settings && settings.results ? settings : SPP.normalizeSettings(settings);
+    const root = document.documentElement;
+    root.classList.toggle('szkpp-hide-task-results', normalized.results.showTaskResults === false);
+    root.classList.toggle('szkpp-hide-submission-results', normalized.results.showSubmissionResults === false);
+    markProblemsetResultCells();
   }
 
   /* =====================================================================
@@ -1647,6 +1670,7 @@
             if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] solve counts failed', err);
           });
         }
+        markProblemsetResultCells();
         focusTaskFromHash();
       })
       .catch((err) => console.warn('[szkopul++] init failed', err));
@@ -1665,6 +1689,7 @@
   async function start() {
     const settings = await settingsPromise;
     currentSettings = settings;
+    applyResultVisibility(settings);
     fixContactButton();
     if (IS_HOME) {
       if (!settings.home.enabled) {

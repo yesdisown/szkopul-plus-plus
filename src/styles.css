@@ -932,6 +932,81 @@ tr:focus-within .szkpp-todo-toggle,
   }
 }
 
+/* Hiding task results and submission results */
+
+html.szkpp-hide-task-results .table td.text-end > a > div.badge[class*="text-bg-"],
+html.szkpp-hide-task-results .table td.text-end > div.badge[class*="text-bg-"],
+html.szkpp-hide-task-results .table tr[id] td > a > span.badge[class*="text-bg-"],
+html.szkpp-hide-task-results .szkpp-todo-pill {
+  padding: 0.26rem 0.49rem !important;
+  background-color: #6c757d !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+}
+
+html.szkpp-hide-task-results .table td.text-end > a > div.badge[class*="text-bg-"]::after,
+html.szkpp-hide-task-results .table td.text-end > div.badge[class*="text-bg-"]::after,
+html.szkpp-hide-task-results .table tr[id] td > a > span.badge[class*="text-bg-"]::after,
+html.szkpp-hide-task-results .szkpp-todo-pill::after {
+  content: '???';
+  display: inline-block;
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 0.75rem;
+}
+
+html.szkpp-hide-task-results .szkpp-task-result-cell {
+  color: transparent !important;
+  font-size: 0 !important;
+}
+
+html.szkpp-hide-task-results .szkpp-task-result-cell * {
+  color: transparent !important;
+}
+
+html.szkpp-hide-task-results .szkpp-task-result-cell::after {
+  content: '???';
+  display: inline-block;
+  color: var(--szkpp-result-fg, #212529);
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+html.szkpp-hide-submission-results .submission__margin,
+html.szkpp-hide-submission-results table.submission td[class*="submission--"],
+html.szkpp-hide-submission-results #submission-status-table td.submission {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+html.szkpp-hide-submission-results table.submission td[id^="submission"][id$="-status"],
+html.szkpp-hide-submission-results table.submission td[id^="submission"][id$="-score"],
+html.szkpp-hide-submission-results #submission-status-table td.submission,
+html.szkpp-hide-submission-results #submission-status-table tbody td:last-child,
+html.szkpp-hide-submission-results .table-report td[class*="submission--"]:not(.submission__margin),
+html.szkpp-hide-submission-results .table-report td.group-score {
+  color: transparent !important;
+  font-size: 0 !important;
+}
+
+html.szkpp-hide-submission-results table.submission td[id^="submission"][id$="-status"]::after,
+html.szkpp-hide-submission-results table.submission td[id^="submission"][id$="-score"]::after,
+html.szkpp-hide-submission-results #submission-status-table td.submission::after,
+html.szkpp-hide-submission-results #submission-status-table tbody td:last-child::after,
+html.szkpp-hide-submission-results .table-report td[class*="submission--"]:not(.submission__margin)::after,
+html.szkpp-hide-submission-results .table-report td.group-score::after {
+  content: '???';
+  display: inline-block;
+  color: var(--szkpp-result-fg, #212529);
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+html[data-darkreader-scheme="dark"] {
+  --szkpp-result-fg: #d1cdc7;
+}
+
 /* Focused task row, opened from a todo item */
 
 .table tbody tr.szkpp-focused-task > td {

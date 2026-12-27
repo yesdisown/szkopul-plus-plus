@@ -73,6 +73,10 @@ body {
   padding: 12px;
 }
 
+.section-gap {
+  margin-top: 12px;
+}
+
 .card {
   border: 1px solid var(--card-border);
   border-radius: 6px;
