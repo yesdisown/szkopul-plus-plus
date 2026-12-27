@@ -35,7 +35,9 @@
   }
 
   function persist() {
-    SPP.writeSettings(settings).catch((err) => console.warn('[szkopul++] settings save failed', err));
+    SPP.writeSettings(settings).catch((err) => {
+      if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] settings save failed', err);
+    });
   }
 
   function showView(settingsOpen) {

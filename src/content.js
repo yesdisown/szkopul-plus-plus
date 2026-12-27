@@ -413,7 +413,7 @@
   }
 
   async function syncActivity(user) {
-    if (!user || activitySyncing) return;
+    if (!user || activitySyncing || !SPP.isContextValid()) return;
     activitySyncing = true;
     try {
       const cached = await SPP.read('activity', null);
@@ -440,6 +440,7 @@
         if (!res.ok) break;
         const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
         if (!doc.querySelector('table.submission')) break;
+        if (!SPP.isContextValid()) break;
 
         const rows = parseSubmissions(doc);
         const reachedKnown = onlyNew && Object.keys(rows).some((id) => id in cache.submissions);
@@ -455,14 +456,16 @@
           cache.complete = true;
           if (!onlyNew) cache.fullRefreshAt = Date.now();
         }
-        await SPP.write('activity', cache);
-        if (done) break;
+        const saved = await SPP.write('activity', cache);
+        if (done || !saved) break;
       }
     } catch (err) {
-      console.warn('[szkopul++] failed to load submission history', err);
-      if (!activity.loaded) {
-        activity = { ...activity, loaded: true };
-        renderActivity();
+      if (!SPP.isInvalidatedError(err)) {
+        console.warn('[szkopul++] failed to load submission history', err);
+        if (!activity.loaded && SPP.isContextValid()) {
+          activity = { ...activity, loaded: true };
+          renderActivity();
+        }
       }
     } finally {
       activitySyncing = false;
@@ -699,7 +702,9 @@
     });
 
     function persist(name, value) {
-      return SPP.write(name, value).catch((err) => console.warn('[szkopul++] storage write failed', err));
+      return SPP.write(name, value).catch((err) => {
+        if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] storage write failed', err);
+      });
     }
 
     function listMessage(text) {
@@ -1224,7 +1229,7 @@
     try {
       await SPP.write('todo', state.todo);
     } catch (err) {
-      console.warn('[szkopul++] storage write failed', err);
+      if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] storage write failed', err);
     }
   }
 
