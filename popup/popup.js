@@ -17,6 +17,7 @@
   const settingsView = document.getElementById('home-settings-view');
   const homeEnabled = document.getElementById('home-enabled');
   const featureTodoButtons = document.getElementById('feature-todo-buttons');
+  const featureSolveCounts = document.getElementById('feature-solve-counts');
   const homeSettingsBtn = document.getElementById('home-settings-btn');
   const backBtn = document.getElementById('back-btn');
   const elementInputs = Array.from(document.querySelectorAll('[data-home-element]'));
@@ -26,6 +27,7 @@
   function render() {
     homeEnabled.checked = settings.home.enabled;
     featureTodoButtons.checked = settings.features.todoButtons;
+    featureSolveCounts.checked = settings.features.solveCounts;
     for (const input of elementInputs) {
       const key = input.dataset.homeElement;
       input.checked = settings.home.elements[key] !== false;
@@ -58,6 +60,11 @@
 
   featureTodoButtons.addEventListener('change', () => {
     settings.features.todoButtons = featureTodoButtons.checked;
+    persist();
+  });
+
+  featureSolveCounts.addEventListener('change', () => {
+    settings.features.solveCounts = featureSolveCounts.checked;
     persist();
   });
 

@@ -9,6 +9,7 @@
     activity: 'szkpp.activity',
     contests: 'szkpp.contests',
     settings: 'szkpp.settings',
+    contestStats: 'szkpp.contestStats',
   };
 
   const DEFAULT_SETTINGS = {
@@ -24,6 +25,7 @@
     },
     features: {
       todoButtons: true,
+      solveCounts: true,
     },
   };
 
@@ -43,6 +45,7 @@
       },
       features: {
         todoButtons: features.todoButtons !== false,
+        solveCounts: features.solveCounts !== false,
       },
     };
   }

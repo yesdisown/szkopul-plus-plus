@@ -832,6 +832,11 @@ html[data-darkreader-scheme="dark"] .szkpp-brand img {
    Task list / task page additions
    ===================================================================== */
 
+.szkpp-solve-count {
+  min-width: 88px;
+  white-space: nowrap;
+}
+
 .szkpp-todo-toggle {
   display: inline-flex;
   align-items: center;
