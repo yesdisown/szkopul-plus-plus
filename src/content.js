@@ -386,13 +386,23 @@
     );
   }
 
+  function virtualResultsHeaderHtml() {
+    return '<div class="card-header szkpp-vw-head"><span class="fw-semibold">Wyniki konkursu wirtualnego</span><span class="badge text-bg-secondary">Zakończony</span></div>';
+  }
+
   function virtualResultsHtml(result) {
     const taskCount = result.tasks.length;
+    const stats = `<div class="szkpp-vw-stats">
+      <div><div class="szkpp-vw-stat-value">${SV.escapeHtml(formatVirtualPoints(result.totalScore))} / ${result.maxScore}</div><div class="szkpp-vw-stat-label">punkty</div></div>
+      <div><div class="szkpp-vw-stat-value">${result.solved} / ${taskCount}</div><div class="szkpp-vw-stat-label">rozwiązane</div></div>
+      <div><div class="szkpp-vw-stat-value">${result.attempts}</div><div class="szkpp-vw-stat-label">zgłoszenia</div></div>
+      <div><div class="szkpp-vw-stat-value">${SV.formatElapsed(result.elapsedMs)}</div><div class="szkpp-vw-stat-label">czas</div></div>
+    </div>`;
     const rows = result.tasks.length
       ? result.tasks
           .map((task) => {
             return `<tr>
-              <td><a href="${SV.escapeHtml(SV.ORIGIN + task.url)}">${SV.escapeHtml(task.name)}</a>${
+              <td><a href="${SV.escapeHtml(SV.ORIGIN + task.url)}" class="text-decoration-none">${SV.escapeHtml(task.name)}</a>${
                 task.code ? ` <span class="text-muted">(${SV.escapeHtml(task.code)})</span>` : ''
               }</td>
               <td class="text-end">${task.best === null ? '—' : SV.escapeHtml(formatVirtualPoints(task.best))}</td>
@@ -402,26 +412,17 @@
           })
           .join('')
       : '<tr><td colspan="4" class="text-muted">Brak zadań</td></tr>';
-    return `<div class="page-header"><h2>Wyniki konkursu wirtualnego</h2></div>
-      <div class="card mb-4">
-        <div class="card-body py-3">
-          <div class="row text-center g-3">
-            <div class="col"><div class="fs-4 fw-semibold">${SV.escapeHtml(formatVirtualPoints(result.totalScore))} / ${result.maxScore}</div><div class="text-muted small">punkty</div></div>
-            <div class="col"><div class="fs-4 fw-semibold">${result.solved} / ${taskCount}</div><div class="text-muted small">rozwiązane zadania</div></div>
-            <div class="col"><div class="fs-4 fw-semibold">${result.attempts}</div><div class="text-muted small">zgłoszenia</div></div>
-            <div class="col"><div class="fs-4 fw-semibold">${SV.formatElapsed(result.elapsedMs)}</div><div class="text-muted small">czas</div></div>
-          </div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="table-responsive">
-          <table class="table table-striped mb-0 align-middle">
-            <thead><tr><th>Zadanie</th><th class="text-end">Wynik</th><th class="text-end">Próby</th><th class="text-end">Czas do 100</th></tr></thead>
+    return `${virtualResultsHeaderHtml()}
+      <div class="card-body szkpp-vresults-body">
+        ${stats}
+        <div class="table-responsive szkpp-vw-summary">
+          <table class="table table-sm mb-0 align-middle">
+            <thead><tr><th>Zadanie</th><th class="text-end">Pkt</th><th class="text-end">Próby</th><th class="text-end">Czas</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
-      </div>
-      <div class="mt-3"><button type="button" class="btn btn-outline-secondary szkpp-vresults-close">Wróć do Szkopuła</button></div>`;
+        <div class="mt-3"><button type="button" class="btn btn-outline-secondary szkpp-vresults-close">Wróć do Szkopuła</button></div>
+      </div>`;
   }
 
   function renderVirtualResults() {
@@ -447,18 +448,22 @@
     if (result) {
       inner = virtualResultsHtml(result);
     } else if (summaryErrorKey === key) {
-      inner = `<div class="page-header"><h2>Wyniki konkursu wirtualnego</h2></div>
-        <p class="text-muted">Nie udało się wczytać wyników.</p>
-        <div class="d-flex gap-2">
-          <button type="button" class="btn btn-outline-secondary szkpp-vresults-retry">Ponów</button>
-          <button type="button" class="btn btn-outline-secondary szkpp-vresults-close">Wróć do Szkopuła</button>
+      inner = `${virtualResultsHeaderHtml()}
+        <div class="card-body szkpp-vresults-body">
+          <p class="text-muted">Nie udało się wczytać wyników.</p>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary szkpp-vresults-retry">Ponów</button>
+            <button type="button" class="btn btn-outline-secondary szkpp-vresults-close">Wróć do Szkopuła</button>
+          </div>
         </div>`;
     } else {
-      inner = `<div class="page-header"><h2>Wyniki konkursu wirtualnego</h2></div>
-        <p class="text-muted">Liczę wyniki…</p>
-        <button type="button" class="btn btn-outline-secondary szkpp-vresults-close">Wróć do Szkopuła</button>`;
+      inner = `${virtualResultsHeaderHtml()}
+        <div class="card-body szkpp-vresults-body">
+          <p class="text-muted">Liczę wyniki…</p>
+          <button type="button" class="btn btn-outline-secondary szkpp-vresults-close">Wróć do Szkopuła</button>
+        </div>`;
     }
-    el.innerHTML = `<div class="container szkpp-vresults-container">${inner}</div>`;
+    el.innerHTML = `<div class="card szkpp-vresults-card">${inner}</div>`;
     el.scrollTop = scrollTop;
     const closeBtn = el.querySelector('.szkpp-vresults-close');
     if (closeBtn) {
@@ -501,7 +506,7 @@
     el.innerHTML = `<div class="card-header szkpp-vw-head">
         <span class="fw-semibold">Wirtualny konkurs</span>
         <div class="d-flex align-items-center gap-2">
-          <span class="szkpp-vw-timer font-monospace">${SV.formatClock(run.endsAt - Date.now())}</span>
+          <span class="szkpp-vw-timer">${SV.formatClock(run.endsAt - Date.now())}</span>
           <button type="button" class="btn btn-sm btn-outline-secondary szkpp-vw-collapse py-0 px-1" title="${
             collapsed ? 'Rozwiń' : 'Zwiń'
           }" aria-label="${collapsed ? 'Rozwiń' : 'Zwiń'} panel wirtualnego konkursu" aria-expanded="${!collapsed}">

@@ -1190,12 +1190,37 @@ tr:focus-within .szkpp-virtual-toggle,
 }
 
 
-.szkpp-vwidget .szkpp-vw-head {
+.szkpp-vw-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 6px 10px;
+}
+
+.szkpp-vw-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--bs-border-color, rgba(0, 0, 0, 0.125));
+  text-align: center;
+}
+
+.szkpp-vw-stat-value {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.szkpp-vw-stat-label {
+  color: var(--bs-secondary-color, #6c757d);
+  font-size: 11px;
+}
+
+.szkpp-vw-summary .table {
+  margin-bottom: 0;
 }
 
 .szkpp-vwidget .szkpp-vw-body {
@@ -1231,7 +1256,7 @@ tr:focus-within .szkpp-virtual-toggle,
   font-size: 13px;
 }
 
-/* Fullscreen contest results — Szkopuł/Bootstrap page inside an overlay */
+/* Fullscreen contest results — same Szkopuł card as the contest widget, fullscreen */
 body.szkpp-vresults-open {
   overflow: hidden;
 }
@@ -1245,13 +1270,11 @@ body.szkpp-vresults-open {
   color: var(--bs-body-color, #212529);
 }
 
-.szkpp-vresults-container {
-  padding-top: 32px;
-  padding-bottom: 48px;
-}
-
-.szkpp-vresults .page-header {
-  margin-bottom: 20px;
+.szkpp-vresults-card {
+  min-height: 100vh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
 }
 
 html[data-darkreader-scheme="dark"] .szkpp-virtual-toggle:hover {
