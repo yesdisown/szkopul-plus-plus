@@ -30,6 +30,7 @@
     results: {
       showTaskResults: true,
       showSubmissionResults: true,
+      showInitialResults: true,
     },
   };
 
@@ -55,6 +56,7 @@
       results: {
         showTaskResults: results.showTaskResults !== false,
         showSubmissionResults: results.showSubmissionResults !== false,
+        showInitialResults: results.showInitialResults !== false,
       },
     };
   }

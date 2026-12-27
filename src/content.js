@@ -7,6 +7,7 @@
 
   const IS_HOME = location.pathname === '/';
   const settingsPromise = SPP.readSettings().catch(() => SPP.normalizeSettings(null));
+  settingsPromise.then((settings) => applyResultVisibility(settings));
   let currentSettings = null;
   let homeApplyHook = null;
   let pendingFallback = 0;
@@ -127,6 +128,8 @@
     return !!(item && item.id && item.name && todoHref(item));
   }
 
+  let resultObserver = null;
+
   function markProblemsetResultCells() {
     if (!/^\/problemset\/?$/.test(location.pathname)) return;
     for (const table of document.querySelectorAll('table')) {
@@ -141,12 +144,49 @@
     }
   }
 
-  function applyResultVisibility(settings) {
-    const normalized = settings && settings.results ? settings : SPP.normalizeSettings(settings);
-    const root = document.documentElement;
-    root.classList.toggle('szkpp-hide-task-results', normalized.results.showTaskResults === false);
-    root.classList.toggle('szkpp-hide-submission-results', normalized.results.showSubmissionResults === false);
+  function markSubmissionReports() {
+    for (const article of document.querySelectorAll('article.submission-report')) {
+      if (article.dataset.szkppReport) continue;
+      const headingEl = article.querySelector('h4, h3, h2');
+      const heading = headingEl ? clean(headingEl.textContent).toLowerCase() : '';
+      if (!heading) continue;
+      const isInitial = /wstępn|initial|preliminary/.test(heading);
+      article.classList.add(isInitial ? 'szkpp-report-initial' : 'szkpp-report-final');
+      article.dataset.szkppReport = '1';
+    }
+  }
+
+  function markResultElements() {
     markProblemsetResultCells();
+    markSubmissionReports();
+  }
+
+  function stopResultObserver() {
+    if (resultObserver) {
+      resultObserver.disconnect();
+      resultObserver = null;
+    }
+  }
+
+  function applyResultVisibility(settings) {
+    const root = document.documentElement;
+    if (!root) return;
+    const normalized = settings && settings.results ? settings : SPP.normalizeSettings(settings);
+    const hideTask = normalized.results.showTaskResults === false;
+    const hideSubmission = normalized.results.showSubmissionResults === false;
+    const hideInitial = normalized.results.showInitialResults === false;
+    root.classList.toggle('szkpp-hide-task-results', hideTask);
+    root.classList.toggle('szkpp-hide-submission-results', hideSubmission);
+    root.classList.toggle('szkpp-hide-initial-results', hideInitial);
+    markResultElements();
+    if (hideTask || hideSubmission || hideInitial) {
+      if (!resultObserver && typeof MutationObserver !== 'undefined') {
+        resultObserver = new MutationObserver(markResultElements);
+        resultObserver.observe(root, { childList: true, subtree: true });
+      }
+    } else {
+      stopResultObserver();
+    }
   }
 
   /* =====================================================================
