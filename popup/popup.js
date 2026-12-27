@@ -18,6 +18,7 @@
 
   const mainView = $('main-view');
   const settingsView = $('home-settings-view');
+  const virtualView = $('virtual-view');
   const homeEnabled = $('home-enabled');
   const featureTodoButtons = $('feature-todo-buttons');
   const featureSolveCounts = $('feature-solve-counts');
@@ -26,20 +27,19 @@
   const resultsInitialResults = $('results-initial-results');
   const homeSettingsBtn = $('home-settings-btn');
   const backBtn = $('back-btn');
+  const virtualOpen = $('virtual-open');
+  const virtualBackBtn = $('virtual-back-btn');
+  const virtualEntryStatus = $('virtual-entry-status');
   const elementInputs = Array.from(document.querySelectorAll('[data-home-element]'));
 
-  const virtualCard = $('virtual-card');
-  const virtualToggle = $('virtual-toggle');
-  const virtualBody = $('virtual-body');
-  const virtualStatus = $('virtual-status');
   const virtualSetup = $('virtual-setup');
   const virtualRun = $('virtual-run');
   const virtualFinished = $('virtual-finished');
   const virtualClear = $('virtual-clear');
   const virtualTaskList = $('virtual-task-list');
   const virtualEmpty = $('virtual-empty');
-  const virtualPresets = $('virtual-presets');
-  const virtualDuration = $('virtual-duration');
+  const virtualHours = $('virtual-hours');
+  const virtualMinutes = $('virtual-minutes');
   const virtualStart = $('virtual-start');
   const virtualTimer = $('virtual-timer');
   const virtualStop = $('virtual-stop');
@@ -50,11 +50,13 @@
   const warnEnable = $('virtual-warn-enable');
   const warnSkip = $('virtual-warn-skip');
   const warnCancel = $('virtual-warn-cancel');
+  const stopModal = $('virtual-stop-modal');
+  const stopConfirm = $('virtual-stop-confirm');
+  const stopCancel = $('virtual-stop-cancel');
 
   let settings = SPP.normalizeSettings(null);
   let virtualState = SV.normalizeState(null);
   let virtualLoaded = false;
-  let virtualExpanded = false;
   let virtualMode = '';
   let persistChain = Promise.resolve();
   const pendingOwn = [];
@@ -90,18 +92,19 @@
     });
   }
 
-  function showView(settingsOpen) {
-    mainView.hidden = settingsOpen;
-    settingsView.hidden = !settingsOpen;
-    if (settingsOpen) {
-      backBtn.focus();
-    } else {
-      homeSettingsBtn.focus();
-    }
+  function showView(view) {
+    mainView.hidden = view !== 'main';
+    settingsView.hidden = view !== 'home';
+    virtualView.hidden = view !== 'virtual';
+    if (view === 'home') backBtn.focus();
+    else if (view === 'virtual') virtualBackBtn.focus();
+    else homeSettingsBtn.focus();
   }
 
-  homeSettingsBtn.addEventListener('click', () => showView(true));
-  backBtn.addEventListener('click', () => showView(false));
+  homeSettingsBtn.addEventListener('click', () => showView('home'));
+  backBtn.addEventListener('click', () => showView('main'));
+  virtualOpen.addEventListener('click', () => showView('virtual'));
+  virtualBackBtn.addEventListener('click', () => showView('main'));
 
   homeEnabled.addEventListener('change', () => {
     settings.home.enabled = homeEnabled.checked;
@@ -162,15 +165,48 @@
     return Date.now() < run.endsAt ? 'run' : 'finished';
   }
 
-  function setVirtualExpanded(open) {
-    virtualExpanded = open;
-    virtualBody.hidden = !open;
-    virtualCard.classList.toggle('is-open', open);
-    virtualToggle.setAttribute('aria-expanded', String(open));
-    if (open) renderVirtual();
+  function updateVirtualEntryStatus() {
+    const run = virtualState.run;
+    if (!virtualLoaded || !run) {
+      virtualEntryStatus.hidden = true;
+      virtualEntryStatus.classList.remove('is-running');
+      return;
+    }
+    const running = Date.now() < run.endsAt;
+    virtualEntryStatus.hidden = false;
+    virtualEntryStatus.classList.toggle('is-running', running);
+    virtualEntryStatus.textContent = running
+      ? 'W trakcie ' + SV.formatClock(run.endsAt - Date.now())
+      : 'Zakończony';
   }
 
-  virtualToggle.addEventListener('click', () => setVirtualExpanded(!virtualExpanded));
+  function populateTimeSelectors() {
+    virtualHours.innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h}</option>`).join('');
+    virtualMinutes.innerHTML = Array.from(
+      { length: 60 },
+      (_, m) => `<option value="${m}">${String(m).padStart(2, '0')}</option>`
+    ).join('');
+  }
+
+  function renderTimeSelectors() {
+    const total = Math.min(23 * 60 + 59, Math.max(1, SV.normalizeDurationMin(virtualState.draft.durationMin)));
+    virtualHours.value = String(Math.floor(total / 60));
+    virtualMinutes.value = String(total % 60);
+  }
+
+  function onTimeSelectChange() {
+    const hours = Number(virtualHours.value) || 0;
+    let minutes = Number(virtualMinutes.value) || 0;
+    if (hours === 0 && minutes === 0) {
+      minutes = 1;
+      virtualMinutes.value = '1';
+    }
+    virtualState.draft.durationMin = Math.min(23 * 60 + 59, hours * 60 + minutes);
+    saveVirtual();
+  }
+
+  virtualHours.addEventListener('change', onTimeSelectChange);
+  virtualMinutes.addEventListener('change', onTimeSelectChange);
 
   function taskListHtml(tasks) {
     return tasks
@@ -184,22 +220,13 @@
       .join('');
   }
 
-  function updateDurationPresets() {
-    for (const chip of virtualPresets.querySelectorAll('[data-minutes]')) {
-      const active = Number(chip.dataset.minutes) === virtualState.draft.durationMin;
-      chip.classList.toggle('btn-primary', active);
-      chip.classList.toggle('btn-outline-secondary', !active);
-    }
-  }
-
   function renderVirtualSetup() {
     const tasks = virtualState.draft.tasks;
     virtualTaskList.innerHTML = taskListHtml(tasks);
     virtualTaskList.hidden = tasks.length === 0;
     virtualEmpty.hidden = tasks.length > 0;
     virtualClear.disabled = tasks.length === 0;
-    virtualDuration.value = String(virtualState.draft.durationMin);
-    updateDurationPresets();
+    renderTimeSelectors();
     virtualStart.disabled = tasks.length === 0;
   }
 
@@ -234,18 +261,22 @@
     virtualSetup.hidden = mode !== 'setup';
     virtualRun.hidden = mode !== 'run';
     virtualFinished.hidden = mode !== 'finished';
-    const run = virtualState.run;
-    virtualStatus.hidden = !run;
-    virtualStatus.textContent = mode === 'run' ? 'W trakcie' : 'Zakończony';
-    virtualStatus.classList.toggle('is-running', mode === 'run');
     if (mode === 'setup') renderVirtualSetup();
     else if (mode === 'run') renderVirtualRun();
+    updateVirtualEntryStatus();
+  }
+
+  function sameValue(a, b) {
+    return JSON.stringify(a) === JSON.stringify(b);
   }
 
   function beginVirtualContest() {
     const tasks = SV.normalizeTaskList(virtualState.draft.tasks);
     if (!tasks.length) return;
-    const durationMin = SV.normalizeDurationMin(virtualDuration.value, virtualState.draft.durationMin);
+    let hours = Number(virtualHours.value) || 0;
+    let minutes = Number(virtualMinutes.value) || 0;
+    if (hours === 0 && minutes === 0) minutes = 1;
+    const durationMin = Math.min(23 * 60 + 59, Math.max(1, hours * 60 + minutes));
     virtualState.draft.tasks = tasks;
     virtualState.draft.durationMin = durationMin;
     const now = Date.now();
@@ -291,32 +322,6 @@
     renderVirtual();
   });
 
-  virtualDuration.addEventListener('input', () => {
-    const raw = Number(virtualDuration.value);
-    if (!Number.isFinite(raw) || raw < 1) return;
-    virtualState.draft.durationMin = Math.min(SV.MAX_DURATION_MIN, Math.round(raw));
-    updateDurationPresets();
-    saveVirtual();
-  });
-
-  virtualDuration.addEventListener('change', () => {
-    const minutes = SV.normalizeDurationMin(virtualDuration.value, SV.DEFAULT_DURATION_MIN);
-    virtualState.draft.durationMin = minutes;
-    virtualDuration.value = String(minutes);
-    updateDurationPresets();
-    saveVirtual();
-  });
-
-  virtualPresets.addEventListener('click', (event) => {
-    const chip = event.target.closest('[data-minutes]');
-    if (!chip) return;
-    const minutes = Number(chip.dataset.minutes);
-    virtualState.draft.durationMin = minutes;
-    virtualDuration.value = String(minutes);
-    updateDurationPresets();
-    saveVirtual();
-  });
-
   function resultsHidden() {
     return settings.results.showTaskResults === false && settings.results.showSubmissionResults === false;
   }
@@ -355,18 +360,30 @@
 
   warnCancel.addEventListener('click', closeWarnModal);
 
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !warnModal.hidden) closeWarnModal();
+  virtualStop.addEventListener('click', () => {
+    if (!virtualState.run) return;
+    stopModal.hidden = false;
+    stopCancel.focus();
   });
 
-  virtualStop.addEventListener('click', () => {
+  stopCancel.addEventListener('click', () => {
+    stopModal.hidden = true;
+  });
+
+  stopConfirm.addEventListener('click', () => {
+    stopModal.hidden = true;
     const run = virtualState.run;
     if (!run) return;
-    if (!window.confirm('Zakończyć wirtualny konkurs teraz?')) return;
     run.endsAt = Math.max(run.startedAt, Date.now());
     run.result = null;
     saveVirtual();
     renderVirtual();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (!warnModal.hidden) closeWarnModal();
+    if (!stopModal.hidden) stopModal.hidden = true;
   });
 
   virtualNew.addEventListener('click', () => {
@@ -395,7 +412,7 @@
         pendingOwn.splice(0, ownIndex + 1);
         return;
       }
-      if (json === JSON.stringify(virtualState)) return;
+      if (sameValue(next, virtualState)) return;
       virtualState = next;
       if (virtualLoaded) renderVirtual();
     }
@@ -403,14 +420,16 @@
 
   window.setInterval(() => {
     if (!virtualLoaded) return;
+    updateVirtualEntryStatus();
     const mode = getVirtualMode();
     if (mode !== virtualMode) {
       renderVirtual();
       return;
     }
-    if (mode === 'run') updateVirtualRunTimer();
+    if (mode === 'run' && !virtualView.hidden) updateVirtualRunTimer();
   }, 500);
 
+  populateTimeSelectors();
   Promise.all([
     SPP.readSettings().catch(() => SPP.normalizeSettings(null)),
     SPP.read('virtual', null).catch(() => null),

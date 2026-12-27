@@ -15,54 +15,16 @@
 
     <main class="content">
       <section id="main-view">
-        <div class="card" id="virtual-card">
-          <button type="button" class="card-header virtual-head virtual-toggle-head" id="virtual-toggle"
-                  aria-expanded="false" aria-controls="virtual-body">
-            <span class="card-title">Konkurs wirtualny</span>
-            <span class="virtual-head-right">
-              <span class="virtual-status" id="virtual-status" hidden></span>
-              <svg class="virtual-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
-                <path fill="currentColor" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+        <div class="card" id="virtual-entry-card">
+          <button type="button" class="list-group-item virtual-entry" id="virtual-open">
+            <span class="virtual-entry-title">Konkurs wirtualny</span>
+            <span class="virtual-entry-right">
+              <span class="virtual-status" id="virtual-entry-status" hidden></span>
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                <path fill="currentColor" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/>
               </svg>
             </span>
           </button>
-          <div id="virtual-body" hidden>
-            <div class="virtual-body" id="virtual-setup">
-              <div class="virtual-task-head">
-                <span class="virtual-label">Zadania</span>
-                <button type="button" class="btn btn-link btn-sm" id="virtual-clear">Wyczyść</button>
-              </div>
-              <ul class="list-group virtual-task-list" id="virtual-task-list"></ul>
-              <div class="list-group-item virtual-empty-item" id="virtual-empty">Brak zadań</div>
-              <div class="virtual-duration-row">
-                <span class="virtual-label">Czas</span>
-                <div class="virtual-presets" id="virtual-presets">
-                  <button type="button" class="btn btn-sm btn-outline-secondary" data-minutes="60">1h</button>
-                  <button type="button" class="btn btn-sm btn-outline-secondary" data-minutes="120">2h</button>
-                  <button type="button" class="btn btn-sm btn-outline-secondary" data-minutes="180">3h</button>
-                  <button type="button" class="btn btn-sm btn-outline-secondary" data-minutes="300">5h</button>
-                </div>
-                <input type="number" class="form-control form-control-sm virtual-duration-input" id="virtual-duration"
-                       min="1" max="10080" step="1" inputmode="numeric" aria-label="Czas trwania w minutach">
-                <span class="virtual-muted">min</span>
-              </div>
-              <button type="button" class="btn btn-primary w-100 virtual-start-btn" id="virtual-start" disabled>Rozpocznij</button>
-            </div>
-
-            <div class="virtual-body" id="virtual-run" hidden>
-              <div class="virtual-run-top">
-                <div class="virtual-timer font-monospace" id="virtual-timer">00:00:00</div>
-                <button type="button" class="btn btn-sm btn-outline-danger" id="virtual-stop">Zakończ</button>
-              </div>
-              <div class="virtual-run-meta" id="virtual-run-meta"></div>
-              <ul class="list-group virtual-task-list" id="virtual-run-task-list"></ul>
-            </div>
-
-            <div class="virtual-body" id="virtual-finished" hidden>
-              <p class="virtual-finished-note">Konkurs zakończony.</p>
-              <button type="button" class="btn btn-primary w-100" id="virtual-new">Nowy konkurs</button>
-            </div>
-          </div>
         </div>
 
         <div class="card section-gap">
@@ -142,6 +104,52 @@
         </div>
       </section>
 
+      <section id="virtual-view" hidden>
+        <div class="settings-bar">
+          <button type="button" class="icon-btn" id="virtual-back-btn" title="Wróć" aria-label="Wróć">
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false">
+              <path fill="currentColor" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"/>
+            </svg>
+          </button>
+          <h2 class="settings-title">Konkurs wirtualny</h2>
+        </div>
+
+        <div class="card">
+          <div class="virtual-body" id="virtual-setup">
+            <div class="virtual-task-head">
+              <span class="virtual-label">Zadania</span>
+              <button type="button" class="btn btn-link btn-sm" id="virtual-clear">Wyczyść</button>
+            </div>
+            <ul class="list-group virtual-task-list" id="virtual-task-list"></ul>
+            <div class="list-group-item virtual-empty-item" id="virtual-empty">Brak zadań</div>
+            <div class="virtual-duration-row">
+              <span class="virtual-label">Czas</span>
+              <div class="virtual-time-selects">
+                <select class="form-select form-select-sm" id="virtual-hours" aria-label="Godziny"></select>
+                <span class="virtual-muted">h</span>
+                <select class="form-select form-select-sm" id="virtual-minutes" aria-label="Minuty"></select>
+                <span class="virtual-muted">min</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary w-100 virtual-start-btn" id="virtual-start" disabled>Rozpocznij</button>
+          </div>
+
+          <div class="virtual-body" id="virtual-run" hidden>
+            <div class="virtual-run-top">
+              <div class="virtual-timer font-monospace" id="virtual-timer">00:00:00</div>
+              <button type="button" class="btn btn-sm btn-outline-danger" id="virtual-stop">Zakończ</button>
+            </div>
+            <div class="virtual-run-meta" id="virtual-run-meta"></div>
+            <ul class="list-group virtual-task-list" id="virtual-run-task-list"></ul>
+          </div>
+
+          <div class="virtual-body" id="virtual-finished" hidden>
+            <p class="virtual-finished-note">Konkurs zakończony.</p>
+            <button type="button" class="btn btn-primary w-100" id="virtual-new">Nowy konkurs</button>
+          </div>
+        </div>
+      </section>
+
       <section id="home-settings-view" hidden>
         <div class="settings-bar">
           <button type="button" class="icon-btn" id="back-btn" title="Wróć" aria-label="Wróć">
@@ -195,6 +203,20 @@
         </div>
       </section>
     </main>
+  </div>
+  <div class="modal-backdrop" id="virtual-stop-modal" hidden>
+    <div class="card modal-dialog" role="dialog" aria-modal="true" aria-labelledby="virtual-stop-title">
+      <div class="card-header">
+        <h2 class="card-title" id="virtual-stop-title">Zakończyć konkurs?</h2>
+      </div>
+      <div class="modal-body">
+        <p>Zakończyć wirtualny konkurs przed czasem?</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-danger w-100" id="virtual-stop-confirm">Zakończ</button>
+          <button type="button" class="btn btn-outline-secondary w-100" id="virtual-stop-cancel">Anuluj</button>
+        </div>
+      </div>
+    </div>
   </div>
   <div class="modal-backdrop" id="virtual-warn-modal" hidden>
     <div class="card modal-dialog" role="dialog" aria-modal="true" aria-labelledby="virtual-warn-title">
