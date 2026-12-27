@@ -379,17 +379,28 @@
     );
   }
 
-  function virtualResultsHeaderHtml() {
-    return '<div class="card-header szkpp-vw-head"><span class="fw-semibold">Konkurs wirtualny</span><div class="d-flex align-items-center gap-2"><span class="badge text-bg-secondary">Zakończony</span><button type="button" class="szkpp-vresults-x szkpp-vresults-close" title="Zamknij" aria-label="Zamknij">×</button></div></div>';
+  function virtualResultsModalHtml(bodyHtml) {
+    return `<div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Konkurs wirtualny</h5>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge text-bg-secondary">Zakończony</span>
+            <button type="button" class="szkpp-vresults-x szkpp-vresults-close" title="Zamknij" aria-label="Zamknij">×</button>
+          </div>
+        </div>
+        <div class="modal-body">${bodyHtml}</div>
+      </div>
+    </div>`;
   }
 
   function virtualResultsHtml(result) {
     const taskCount = result.tasks.length;
-    const stats = `<div class="szkpp-vw-stats">
-      <div><div class="szkpp-vw-stat-value">${SV.escapeHtml(formatVirtualPoints(result.totalScore))} / ${result.maxScore}</div><div class="szkpp-vw-stat-label">punkty</div></div>
-      <div><div class="szkpp-vw-stat-value">${result.solved} / ${taskCount}</div><div class="szkpp-vw-stat-label">rozwiązane</div></div>
-      <div><div class="szkpp-vw-stat-value">${result.attempts}</div><div class="szkpp-vw-stat-label">zgłoszenia</div></div>
-      <div><div class="szkpp-vw-stat-value">${SV.formatElapsed(result.elapsedMs)}</div><div class="szkpp-vw-stat-label">czas</div></div>
+    const stats = `<div class="row text-center g-3 mb-3">
+      <div class="col"><div class="fs-3">${SV.escapeHtml(formatVirtualPoints(result.totalScore))} / ${result.maxScore}</div><div class="text-muted">punkty</div></div>
+      <div class="col"><div class="fs-3">${result.solved} / ${taskCount}</div><div class="text-muted">rozwiązane</div></div>
+      <div class="col"><div class="fs-3">${result.attempts}</div><div class="text-muted">zgłoszenia</div></div>
+      <div class="col"><div class="fs-3">${SV.formatElapsed(result.elapsedMs)}</div><div class="text-muted">czas</div></div>
     </div>`;
     const rows = result.tasks.length
       ? result.tasks
@@ -405,15 +416,12 @@
           })
           .join('')
       : '<tr><td colspan="4" class="text-muted">Brak zadań</td></tr>';
-    return `${virtualResultsHeaderHtml()}
-      <div class="card-body szkpp-vresults-body">
-        ${stats}
-        <div class="table-responsive szkpp-vw-summary">
-          <table class="table table-sm mb-0 align-middle">
-            <thead><tr><th>Zadanie</th><th class="text-end">Pkt</th><th class="text-end">Próby</th><th class="text-end">Czas</th></tr></thead>
-            <tbody>${rows}</tbody>
-          </table>
-        </div>
+    return `${stats}
+      <div class="table-responsive">
+        <table class="table table-striped mb-0 align-middle">
+          <thead><tr><th>Zadanie</th><th class="text-end">Pkt</th><th class="text-end">Próby</th><th class="text-end">Czas</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
       </div>`;
   }
 
@@ -430,29 +438,24 @@
     if (!el) {
       el = document.createElement('div');
       el.id = 'szkpp-vresults';
-      el.className = 'szkpp-vresults';
+      el.className = 'modal szkpp-vresults';
       document.body.appendChild(el);
     }
     document.body.classList.add('szkpp-vresults-open');
     const key = run.id + ':' + run.endsAt + ':' + SV.tasksSignature(run.tasks);
     const result = run.result && SV.resultIsFresh(run) ? run.result : null;
-    let inner;
+    let bodyHtml;
     if (result) {
-      inner = virtualResultsHtml(result);
+      bodyHtml = virtualResultsHtml(result);
     } else if (summaryErrorKey === key) {
-      inner = `${virtualResultsHeaderHtml()}
-        <div class="card-body szkpp-vresults-body">
-          <p class="text-muted">Nie udało się wczytać wyników.</p>
-          <button type="button" class="btn btn-outline-secondary szkpp-vresults-retry">Ponów</button>
-        </div>`;
+      bodyHtml = `<p class="text-muted">Nie udało się wczytać wyników.</p>
+        <button type="button" class="btn btn-outline-secondary szkpp-vresults-retry">Ponów</button>`;
     } else {
-      inner = `${virtualResultsHeaderHtml()}
-        <div class="card-body szkpp-vresults-body">
-          <p class="text-muted mb-0">Liczę wyniki…</p>
-        </div>`;
+      bodyHtml = '<p class="text-muted mb-0">Liczę wyniki…</p>';
     }
-    el.innerHTML = `<div class="card szkpp-vresults-card">${inner}</div>`;
-    el.scrollTop = scrollTop;
+    el.innerHTML = virtualResultsModalHtml(bodyHtml);
+    const modalBody = el.querySelector('.modal-body');
+    if (modalBody) modalBody.scrollTop = scrollTop;
     const closeResults = () => {
       updateVirtualState((state) => {
         if (!state.run) return false;

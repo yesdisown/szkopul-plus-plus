@@ -273,7 +273,7 @@ body {
 
 .virtual-status {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -375,11 +375,11 @@ body {
 }
 
 .input-group .form-control {
-  width: 48px;
+  width: 60px;
   min-width: 0;
-  padding-right: 4px;
-  padding-left: 6px;
+  padding: 6px 8px;
   border-radius: 0;
+  font-size: 16px;
   text-align: center;
 }
 
@@ -396,12 +396,12 @@ body {
 .input-group-text {
   display: inline-flex;
   align-items: center;
-  padding: 3px 6px;
+  padding: 6px 8px;
   border: 1px solid var(--card-border);
   border-left: 0;
   background: var(--cap-bg);
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -426,9 +426,9 @@ body {
 
 .virtual-timer {
   color: inherit;
-  font-size: 24px;
+  font-size: 34px;
   font-weight: 400;
-  line-height: 1.5;
+  line-height: 1.2;
 }
 
 #virtual-run .virtual-task-list {
