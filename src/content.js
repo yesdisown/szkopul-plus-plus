@@ -60,7 +60,6 @@
   let activity = { user: '', submissions: {}, complete: false, fullRefreshAt: 0, loaded: false };
   let activitySyncing = false;
   let renderTodoHook = null;
-  let problemStatusEntries = [];
 
   SPP.onChange((name, value) => {
     if (name !== 'settings') return;
@@ -74,19 +73,13 @@
         return;
       }
       if (next.home.enabled && homeApplyHook) homeApplyHook(next.home.elements);
-    } else {
-      const onProblemset = /^\/problemset\/?$/.test(location.pathname);
+    } else if (prev.features.todoButtons !== next.features.todoButtons) {
       const onTodoButtonPage =
-        onProblemset ||
+        /^\/problemset\/?$/.test(location.pathname) ||
         /^\/c\/[^/]+\/p\/?$/.test(location.pathname) ||
         /^\/task_archive\/[^/]+\/?$/.test(location.pathname) ||
         /^\/problemset\/problem\/[^/]+/.test(location.pathname);
-      if (
-        (onTodoButtonPage && prev.features.todoButtons !== next.features.todoButtons) ||
-        (onProblemset && prev.features.problemStatuses !== next.features.problemStatuses)
-      ) {
-        window.location.reload();
-      }
+      if (onTodoButtonPage) window.location.reload();
     }
   });
 
@@ -158,23 +151,14 @@
           <section class="szkpp-activity" aria-label="Aktywność">
             <div class="szkpp-hm-scroll">
               <div class="szkpp-hm-inner">
-                <div class="szkpp-hm-year" id="szkpp-hm-year">
-                  <div class="szkpp-hm-months" id="szkpp-hm-months" aria-hidden="true"></div>
-                  <div class="szkpp-hm-body">
-                    <div class="szkpp-hm-days" aria-hidden="true">
-                      <span style="grid-row: 1">Pon</span>
-                      <span style="grid-row: 3">Śr</span>
-                      <span style="grid-row: 5">Pt</span>
-                    </div>
-                    <div class="szkpp-hm-grid" id="szkpp-hm-grid" role="img" aria-label="Aktywność z ostatniego roku"></div>
+                <div class="szkpp-hm-months" id="szkpp-hm-months" aria-hidden="true"></div>
+                <div class="szkpp-hm-body">
+                  <div class="szkpp-hm-days" aria-hidden="true">
+                    <span style="grid-row: 1">Pon</span>
+                    <span style="grid-row: 3">Śr</span>
+                    <span style="grid-row: 5">Pt</span>
                   </div>
-                </div>
-                <div class="szkpp-hm-month" id="szkpp-hm-month" hidden>
-                  <div class="szkpp-hm-month-title" id="szkpp-hm-month-title"></div>
-                  <div class="szkpp-hm-month-weekdays" aria-hidden="true">
-                    <span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>So</span><span>Nd</span>
-                  </div>
-                  <div class="szkpp-hm-month-grid" id="szkpp-hm-month-grid" role="img" aria-label="Aktywność w tym miesiącu"></div>
+                  <div class="szkpp-hm-grid" id="szkpp-hm-grid" role="img" aria-label="Aktywność z ostatniego roku"></div>
                 </div>
                 <div class="szkpp-hm-foot">
                   <p class="szkpp-hm-stats" id="szkpp-hm-stats">
@@ -494,16 +478,6 @@
     function fitHeatmap() {
       const activity = document.querySelector('.szkpp-activity');
       if (!activity) return;
-      if (isMonthHeatmap()) {
-        const month = document.getElementById('szkpp-hm-month');
-        if (!month) return;
-        const monthWidth = month.clientWidth;
-        if (!monthWidth) return;
-        const gap = 6;
-        const cell = Math.max(12, Math.floor(((monthWidth - gap * 6) / 7) * 100) / 100);
-        activity.style.setProperty('--month-cell', cell + 'px');
-        return;
-      }
       const width = activity.clientWidth;
       if (!width) return;
       const styles = getComputedStyle(activity);
@@ -516,13 +490,6 @@
     }
     fitHeatmap();
     window.addEventListener('resize', fitHeatmap);
-    const heatmapMonthQuery = window.matchMedia('(max-width: 767.98px)');
-    const onHeatmapModeChange = () => {
-      buildHeatmap();
-      renderActivity();
-      fitHeatmap();
-    };
-    if (heatmapMonthQuery.addEventListener) heatmapMonthQuery.addEventListener('change', onHeatmapModeChange);
     if (window.ResizeObserver) {
       const activityEl = document.querySelector('.szkpp-activity');
       if (activityEl) {
@@ -1121,82 +1088,19 @@
     });
   }
 
-  function isMonthHeatmap() {
-    return window.matchMedia('(max-width: 767.98px)').matches;
-  }
-
   function buildHeatmap() {
     const WEEKS = 53;
     const grid = document.getElementById('szkpp-hm-grid');
     const months = document.getElementById('szkpp-hm-months');
-    const yearEl = document.getElementById('szkpp-hm-year');
-    const monthEl = document.getElementById('szkpp-hm-month');
-    const monthTitle = document.getElementById('szkpp-hm-month-title');
-    const monthGrid = document.getElementById('szkpp-hm-month-grid');
-    const activity = document.querySelector('.szkpp-activity');
-    if (!grid || !months || !yearEl || !monthEl || !monthTitle || !monthGrid) return;
-
+    if (!grid || !months) return;
     heatCells.clear();
     grid.textContent = '';
     months.textContent = '';
-    monthGrid.textContent = '';
 
     const monthNames = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
-    const fullMonthNames = [
-      'styczeń',
-      'luty',
-      'marzec',
-      'kwiecień',
-      'maj',
-      'czerwiec',
-      'lipiec',
-      'sierpień',
-      'wrzesień',
-      'październik',
-      'listopad',
-      'grudzień',
-    ];
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-    const monthMode = isMonthHeatmap();
-
-    if (activity) activity.classList.toggle('is-month', monthMode);
-    yearEl.hidden = monthMode;
-    monthEl.hidden = !monthMode;
-
-    if (monthMode) {
-      const year = today.getFullYear();
-      const month = today.getMonth();
-      const first = new Date(year, month, 1);
-      const offset = (first.getDay() + 6) % 7;
-      const start = addDays(first, -offset);
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const total = Math.ceil((offset + daysInMonth) / 7) * 7;
-
-      monthTitle.textContent = fullMonthNames[month].charAt(0).toUpperCase() + fullMonthNames[month].slice(1) + ' ' + year;
-      const frag = document.createDocumentFragment();
-      for (let i = 0; i < total; i++) {
-        const date = addDays(start, i);
-        const cell = document.createElement('span');
-        cell.className = 'szkpp-cell szkpp-hm-month-cell';
-        if (date.getMonth() !== month) {
-          cell.className += ' outside';
-        } else if (date > today) {
-          cell.className += ' future';
-          cell.title = dateKey(date);
-        } else {
-          const key = dateKey(date);
-          cell.dataset.date = key;
-          cell.title = key;
-          heatCells.set(key, cell);
-        }
-        frag.appendChild(cell);
-      }
-      monthGrid.appendChild(frag);
-      return;
-    }
-
     const dow = (today.getDay() + 6) % 7;
     const start = addDays(today, -dow - (WEEKS - 1) * 7);
     const frag = document.createDocumentFragment();
@@ -1349,57 +1253,21 @@
   }
 
   function injectTableButtons(features) {
-    const todoButtons = !features || features.todoButtons !== false;
-    const problemStatuses = !features || features.problemStatuses !== false;
+    if (features && features.todoButtons === false) return;
     const onContestProblems = /^\/c\/[^/]+\/p\/?$/.test(location.pathname);
     const onProblemset = /^\/problemset\/?$/.test(location.pathname);
     const onArchive = /^\/task_archive\/[^/]+\/?$/.test(location.pathname);
     if (!onContestProblems && !onProblemset && !onArchive) return;
-    if (!todoButtons && !(onProblemset && problemStatuses)) return;
-
-    problemStatusEntries = [];
 
     for (const table of document.querySelectorAll('table')) {
       const targets = [];
       for (const tr of table.querySelectorAll('tbody tr')) {
-        if (tr.querySelector('.szkpp-todo-toggle') || tr.querySelector('.szkpp-problem-status')) continue;
+        if (tr.querySelector('.szkpp-todo-toggle')) continue;
         const found = metaFromRow(tr);
         if (found && found.link && found.link.parentElement) targets.push({ tr, ...found });
       }
       for (const { link, meta } of targets) {
-        if (!onProblemset) {
-          if (todoButtons) link.insertAdjacentElement('afterend', makeToggleButton(meta));
-          continue;
-        }
-        let insertAfter = link;
-        if (problemStatuses) {
-          const statusEl = document.createElement('span');
-          statusEl.className = 'szkpp-problem-status';
-          insertAfter.insertAdjacentElement('afterend', statusEl);
-          insertAfter = statusEl;
-          problemStatusEntries.push({ el: statusEl, meta });
-        }
-        if (todoButtons) {
-          insertAfter.insertAdjacentElement('afterend', makeToggleButton(meta));
-        }
-      }
-    }
-  }
-
-  function updateProblemStatuses() {
-    if (!problemStatusEntries.length) return;
-    const stats = computeTaskStats();
-    for (const { el, meta } of problemStatusEntries) {
-      const status = getTaskStatus(meta, stats);
-      el.textContent = '';
-      if (status.state === 'solved' || status.state === 'attempted') {
-        const icon = document.createElement('span');
-        icon.className = 'szkpp-problem-status-icon is-' + status.state;
-        icon.innerHTML = status.icon;
-        icon.title = status.label;
-        icon.setAttribute('role', 'img');
-        icon.setAttribute('aria-label', status.label);
-        el.append(icon);
+        link.insertAdjacentElement('afterend', makeToggleButton(meta));
       }
     }
   }
@@ -1476,50 +1344,27 @@
   function initTaskTools(settings) {
     const features = (settings && settings.features) || SPP.DEFAULT_SETTINGS.features;
     const todoButtons = features.todoButtons !== false;
-    const problemStatuses = features.problemStatuses !== false;
-    const onProblemset = /^\/problemset\/?$/.test(location.pathname);
-    const trackStatuses = onProblemset && problemStatuses;
-    const user = getUsername();
 
     SPP.read('todo')
-      .then(async (todo) => {
+      .then((todo) => {
         state.todo = todo.filter(isTaskTodoItem);
-        if (trackStatuses) {
-          const cached = await SPP.read('activity', null);
-          if (cached && cached.user === user && cached.submissions) {
-            activity = { ...cached, loaded: true };
-          } else if (user) {
-            activity = { user, submissions: {}, complete: false, fullRefreshAt: 0, loaded: false };
-          } else {
-            activity = { user: '', submissions: {}, complete: false, fullRefreshAt: 0, loaded: false };
-          }
-        }
-        injectTableButtons(features);
         if (todoButtons) {
+          injectTableButtons(features);
           injectProblemButton();
           updateAllTaskButtons();
         }
         focusTaskFromHash();
-        if (trackStatuses) {
-          updateProblemStatuses();
-          if (user) syncActivity(user).then(updateProblemStatuses).catch(() => {});
-        }
       })
       .catch((err) => console.warn('[szkopul++] init failed', err));
 
     window.addEventListener('hashchange', focusTaskFromHash);
 
     SPP.onChange((name, value) => {
-      if (name === 'todo') {
-        const next = Array.isArray(value) ? value.filter(isTaskTodoItem) : [];
-        if (JSON.stringify(next) === JSON.stringify(state.todo)) return;
-        state.todo = next;
-        if (todoButtons) updateAllTaskButtons();
-      } else if (name === 'activity' && trackStatuses) {
-        if (activitySyncing || !value || value.v !== ACTIVITY_VERSION || value.user !== activity.user) return;
-        activity = { ...value, loaded: true };
-        updateProblemStatuses();
-      }
+      if (name !== 'todo') return;
+      const next = Array.isArray(value) ? value.filter(isTaskTodoItem) : [];
+      if (JSON.stringify(next) === JSON.stringify(state.todo)) return;
+      state.todo = next;
+      if (todoButtons) updateAllTaskButtons();
     });
   }
 

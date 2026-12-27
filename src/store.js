@@ -24,7 +24,6 @@
     },
     features: {
       todoButtons: true,
-      problemStatuses: true,
     },
   };
 
@@ -44,7 +43,6 @@
       },
       features: {
         todoButtons: features.todoButtons !== false,
-        problemStatuses: features.problemStatuses !== false,
       },
     };
   }
