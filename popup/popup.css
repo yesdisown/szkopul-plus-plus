@@ -274,7 +274,6 @@ body {
 .virtual-status {
   color: var(--muted);
   font-size: 11px;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -426,15 +425,14 @@ body {
 }
 
 .virtual-timer {
-  color: var(--heading);
-  font-size: 26px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  line-height: 1.1;
+  color: inherit;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.5;
 }
 
-.virtual-show-results-btn {
-  margin-top: 6px;
+#virtual-run .virtual-task-list {
+  margin-top: 8px;
 }
 
 /* Bootstrap-like controls matching Szkopuł */

@@ -258,11 +258,11 @@
       entry.btn.innerHTML = allAdded ? VIRTUAL_CHECK_ICON : CLOCK_ICON;
       const what = entry.group ? 'etap' : 'zadanie';
       const label = allAdded
-        ? 'Usuń ' + what + ' z wirtualnego konkursu'
-        : 'Dodaj ' + what + ' do wirtualnego konkursu';
+        ? 'Usuń ' + what + ' z konkursu wirtualnego'
+        : 'Dodaj ' + what + ' do konkursu wirtualnego';
       let titleText = label;
-      if (someAdded && !entry.group) titleText = 'Usuń zadanie z wirtualnego konkursu';
-      else if (someAdded) titleText = 'Dodaj pozostałe zadania etapu do wirtualnego konkursu';
+      if (someAdded && !entry.group) titleText = 'Usuń zadanie z konkursu wirtualnego';
+      else if (someAdded) titleText = 'Dodaj pozostałe zadania etapu do konkursu wirtualnego';
       entry.btn.title = titleText + (entry.name ? ': ' + entry.name : '');
       entry.btn.setAttribute('aria-label', entry.btn.title);
     }
@@ -380,7 +380,7 @@
   }
 
   function virtualResultsHeaderHtml() {
-    return '<div class="card-header szkpp-vw-head"><span class="fw-semibold">Wyniki konkursu wirtualnego</span><span class="badge text-bg-secondary">Zakończony</span></div>';
+    return '<div class="card-header szkpp-vw-head"><span class="fw-semibold">Konkurs wirtualny</span><div class="d-flex align-items-center gap-2"><span class="badge text-bg-secondary">Zakończony</span><button type="button" class="szkpp-vresults-x szkpp-vresults-close" title="Zamknij" aria-label="Zamknij">×</button></div></div>';
   }
 
   function virtualResultsHtml(result) {
@@ -414,7 +414,6 @@
             <tbody>${rows}</tbody>
           </table>
         </div>
-        <div class="mt-3"><button type="button" class="btn btn-outline-secondary szkpp-vresults-close">Wróć do Szkopuła</button></div>
       </div>`;
   }
 
@@ -444,16 +443,12 @@
       inner = `${virtualResultsHeaderHtml()}
         <div class="card-body szkpp-vresults-body">
           <p class="text-muted">Nie udało się wczytać wyników.</p>
-          <div class="d-flex gap-2">
-            <button type="button" class="btn btn-outline-secondary szkpp-vresults-retry">Ponów</button>
-            <button type="button" class="btn btn-outline-secondary szkpp-vresults-close">Wróć do Szkopuła</button>
-          </div>
+          <button type="button" class="btn btn-outline-secondary szkpp-vresults-retry">Ponów</button>
         </div>`;
     } else {
       inner = `${virtualResultsHeaderHtml()}
         <div class="card-body szkpp-vresults-body">
-          <p class="text-muted">Liczę wyniki…</p>
-          <button type="button" class="btn btn-outline-secondary szkpp-vresults-close">Wróć do Szkopuła</button>
+          <p class="text-muted mb-0">Liczę wyniki…</p>
         </div>`;
     }
     el.innerHTML = `<div class="card szkpp-vresults-card">${inner}</div>`;
@@ -461,7 +456,8 @@
     const closeResults = () => {
       updateVirtualState((state) => {
         if (!state.run) return false;
-        state.run.resultsClosed = true;
+        state.run = null;
+        state.draft = { tasks: [], durationMin: SV.DEFAULT_DURATION_MIN };
       }).catch((err) => {
         if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] virtual results close failed', err);
       });
@@ -494,17 +490,17 @@
     if (!el) {
       el = document.createElement('aside');
       el.id = 'szkpp-vwidget';
-      el.setAttribute('aria-label', 'Wirtualny konkurs');
+      el.setAttribute('aria-label', 'Konkurs wirtualny');
       document.body.appendChild(el);
     }
     el.className = 'card szkpp-vwidget' + (collapsed ? ' is-collapsed' : '');
     el.innerHTML = `<div class="card-header szkpp-vw-head">
-        <span class="fw-semibold">Wirtualny konkurs</span>
+        <span class="fw-semibold">Konkurs wirtualny</span>
         <div class="d-flex align-items-center gap-2">
           <span class="szkpp-vw-timer">${SV.formatClock(run.endsAt - Date.now())}</span>
           <button type="button" class="btn btn-sm btn-outline-secondary szkpp-vw-collapse py-0 px-1" title="${
             collapsed ? 'Rozwiń' : 'Zwiń'
-          }" aria-label="${collapsed ? 'Rozwiń' : 'Zwiń'} panel wirtualnego konkursu" aria-expanded="${!collapsed}">
+          }" aria-label="${collapsed ? 'Rozwiń' : 'Zwiń'} panel konkursu wirtualnego" aria-expanded="${!collapsed}">
             <i class="fa-solid ${collapsed ? 'fa-chevron-up' : 'fa-chevron-down'}" aria-hidden="true"></i>
           </button>
         </div>
@@ -519,7 +515,7 @@
         collapseBtn.setAttribute('aria-expanded', String(!nowCollapsed));
         collapseBtn.setAttribute(
           'aria-label',
-          (nowCollapsed ? 'Rozwiń' : 'Zwiń') + ' panel wirtualnego konkursu'
+          (nowCollapsed ? 'Rozwiń' : 'Zwiń') + ' panel konkursu wirtualnego'
         );
         const icon = collapseBtn.querySelector('i');
         if (icon) icon.className = 'fa-solid ' + (nowCollapsed ? 'fa-chevron-up' : 'fa-chevron-down');

@@ -43,7 +43,6 @@
   const virtualTimer = $('virtual-timer');
   const virtualStop = $('virtual-stop');
   const virtualRunTaskList = $('virtual-run-task-list');
-  const virtualShowResults = $('virtual-show-results');
   const warnModal = $('virtual-warn-modal');
   const warnEnable = $('virtual-warn-enable');
   const warnSkip = $('virtual-warn-skip');
@@ -164,17 +163,15 @@
 
   function updateVirtualEntryStatus() {
     const run = virtualState.run;
-    if (!virtualLoaded || !run) {
+    const running = !!(virtualLoaded && run && Date.now() < run.endsAt);
+    if (!running) {
       virtualEntryStatus.hidden = true;
       virtualEntryStatus.classList.remove('is-running');
       return;
     }
-    const running = Date.now() < run.endsAt;
     virtualEntryStatus.hidden = false;
-    virtualEntryStatus.classList.toggle('is-running', running);
-    virtualEntryStatus.textContent = running
-      ? 'W trakcie ' + SV.formatClock(run.endsAt - Date.now())
-      : 'Zakończony';
+    virtualEntryStatus.classList.add('is-running');
+    virtualEntryStatus.textContent = 'W trakcie ' + SV.formatClock(run.endsAt - Date.now());
   }
 
   const MAX_TIME_MIN = 23 * 60 + 59;
@@ -240,8 +237,6 @@
     virtualClear.disabled = tasks.length === 0;
     renderTimeInputs();
     virtualStart.disabled = tasks.length === 0;
-    const run = virtualState.run;
-    virtualShowResults.hidden = !(run && Date.now() >= run.endsAt);
   }
 
   function updateVirtualRunTimer() {
@@ -370,14 +365,6 @@
     run.endsAt = Math.max(run.startedAt, Date.now());
     run.resultsClosed = false;
     run.result = null;
-    saveVirtual();
-    renderVirtual();
-  });
-
-  virtualShowResults.addEventListener('click', () => {
-    const run = virtualState.run;
-    if (!run) return;
-    run.resultsClosed = false;
     saveVirtual();
     renderVirtual();
   });
