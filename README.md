@@ -2,6 +2,8 @@
 
 Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 
+![Odświeżona strona główna](assets/home.png)
+
 ## Funkcje:
 
 - Odświeżona strona główna
@@ -10,6 +12,14 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 - Ukrywanie wyników punktowych zadań
 - Jebana heatmapa 🔥🔥🔥🔥🔥
 - Konkursy wirtualne
+
+<p align="center">
+  <img src="assets/virtual-popup.gif" alt="Popup konkursu wirtualnego" width="320">
+  <img src="assets/mini-timer.gif" alt="Mini timer konkursu wirtualnego" width="450">
+</p>
+<p align="center">
+  <img src="assets/results-modal.png" alt="Wyniki konkursu wirtualnego" width="760">
+</p>
 
 ## Instalacja
 
