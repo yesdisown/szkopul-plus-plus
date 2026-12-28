@@ -10,6 +10,13 @@
   const HOVER_RADIUS = 5.5;
   const HOVER_START_TRAVEL = 52;
   const THROW_SPEED = 220;
+  const SCARF_BALLS = 3;
+  const COLORS = {
+    coal: '#3d3d3a',
+    carrot: '#d97757',
+    scarfTail: '#c66146',
+    scarf: '#d97757',
+  };
 
   function create(canvas) {
     const ctx = canvas.getContext('2d');
@@ -30,7 +37,9 @@
     let balls = [];
     let snowmen = [];
     let puffs = [];
+    let collapses = [];
     let held = null;
+    let pointer = null;
     let hoverBall = null;
     let hoverTargetX = 0;
     let hoverTravel = 0;
@@ -91,16 +100,17 @@
 
     function drawFlakes(t) {
       ctx.save();
-      const rgb = isDark ? '255,255,255' : '124,148,178';
       for (const flake of flakes) {
         const twinkle = Math.sin(t * 0.0014 + flake.phase) * 0.1;
         const alpha = clamp(flake.alpha + twinkle, 0.08, 0.9);
-        const halo = flake.r * 2.3;
-        ctx.fillStyle = 'rgba(' + rgb + ',' + (alpha * 0.16).toFixed(3) + ')';
+        // Soft neutral shadow keeps white flakes readable on a white page.
+        ctx.fillStyle = isDark
+          ? 'rgba(255,255,255,' + (alpha * 0.16).toFixed(3) + ')'
+          : 'rgba(110,110,110,' + (alpha * 0.18).toFixed(3) + ')';
         ctx.beginPath();
-        ctx.arc(flake.x, flake.y, halo, 0, Math.PI * 2);
+        ctx.arc(flake.x + (isDark ? 0 : 0.5), flake.y + (isDark ? 0 : 0.7), flake.r * 2, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = 'rgba(' + rgb + ',' + alpha.toFixed(3) + ')';
+        ctx.fillStyle = 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
         ctx.beginPath();
         ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
         ctx.fill();
@@ -175,8 +185,9 @@
       return consumed;
     }
 
-    function addSnowMound(x, rect, spreadRadius, area) {
-      if (!rect || area <= 0) return;
+    function moundDeltas(x, rect, spreadRadius, area) {
+      const deltas = [];
+      if (!rect || area <= 0) return deltas;
       const center = ((x - rect.left) / rect.width) * (COLS - 1);
       const span = Math.max(2.2, (spreadRadius / rect.width) * (COLS - 1));
       const start = Math.max(0, Math.floor(center - span));
@@ -190,7 +201,7 @@
         weights.push([i, w]);
         sum += w;
       }
-      if (!sum) return;
+      if (!sum) return deltas;
       const colWidth = rect.width / (COLS - 1);
       let scale = area / (sum * colWidth);
       for (const [i, w] of weights) {
@@ -198,8 +209,10 @@
         if (w > 0) scale = Math.min(scale, room / w);
       }
       for (const [i, w] of weights) {
-        snow[i] = Math.min(MAX_DRIFT, snow[i] + w * scale);
+        const delta = w * scale;
+        if (delta > 0) deltas.push([i, delta]);
       }
+      return deltas;
     }
 
     function drawSnowPile(rect) {
@@ -226,17 +239,17 @@
       ctx.lineTo(right, baseY);
       ctx.closePath();
 
-      ctx.shadowColor = isDark ? 'rgba(0,0,0,0.5)' : 'rgba(100,125,160,0.3)';
+      ctx.shadowColor = isDark ? 'rgba(0,0,0,0.5)' : 'rgba(90,90,90,0.28)';
       ctx.shadowBlur = 8;
       ctx.shadowOffsetY = 3;
       const grad = ctx.createLinearGradient(0, baseY - MAX_SNOW, 0, baseY);
       grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.55, isDark ? '#f1f7ff' : '#f8fbff');
-      grad.addColorStop(1, isDark ? '#c7d7e9' : '#d5e3f4');
+      grad.addColorStop(0.6, '#ffffff');
+      grad.addColorStop(1, isDark ? '#ececec' : '#f0f0f0');
       ctx.fillStyle = grad;
       ctx.fill();
       ctx.shadowColor = 'transparent';
-      ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.32)' : 'rgba(148,163,184,0.42)';
+      ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.28)' : 'rgba(120,120,120,0.32)';
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
@@ -276,12 +289,39 @@
       }
     }
 
+    function updateCollapses(dt) {
+      for (let i = collapses.length - 1; i >= 0; i--) {
+        const collapse = collapses[i];
+        collapse.elapsed += dt;
+        const p = Math.min(1, collapse.elapsed / collapse.duration);
+        const q = p <= 0.1 ? 0 : (p - 0.1) / 0.9;
+        const eased = q <= 0 ? 0 : (1 - (1 + 7.8 * q) * Math.exp(-9 * q)) / 0.9989;
+        const diff = eased - collapse.lastEase;
+        if (diff > 0) {
+          for (const [idx, delta] of collapse.deltas) {
+            snow[idx] = Math.min(MAX_DRIFT, snow[idx] + delta * diff);
+          }
+        }
+        collapse.lastEase = eased;
+        const rect = ledgePrev;
+        if (rect && p < 0.92 && Math.random() < dt * 14) {
+          const top = rect.top - snowHeightAt(collapse.x, rect);
+          spawnPuffs(collapse.x + (Math.random() - 0.5) * 42, top, 1, 42, 12);
+        }
+        if (p >= 1) collapses.splice(i, 1);
+      }
+    }
+
     function drawPuffs() {
       for (const puff of puffs) {
         const alpha = Math.max(0, puff.life / puff.maxLife);
         ctx.fillStyle = isDark
-          ? 'rgba(255,255,255,' + (alpha * 0.55).toFixed(3) + ')'
-          : 'rgba(148,170,198,' + (alpha * 0.5).toFixed(3) + ')';
+          ? 'rgba(255,255,255,' + (alpha * 0.18).toFixed(3) + ')'
+          : 'rgba(120,120,120,' + (alpha * 0.2).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(puff.x + (isDark ? 0 : 0.5), puff.y + (isDark ? 0 : 0.7), puff.r * (0.75 + alpha * 0.35), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,' + (alpha * 0.92).toFixed(3) + ')';
         ctx.beginPath();
         ctx.arc(puff.x, puff.y, puff.r * (0.65 + alpha * 0.35), 0, Math.PI * 2);
         ctx.fill();
@@ -294,6 +334,7 @@
       balls = [];
       snowmen = [];
       puffs = [];
+      collapses = [];
       held = null;
       hoverBall = null;
       hoverTargetX = 0;
@@ -317,7 +358,8 @@
       const parts = [];
       let y = snowman.baseY;
       for (let i = 0; i < snowman.balls.length; i++) {
-        const r = snowman.balls[i].r;
+        const ball = snowman.balls[i];
+        const r = ball.r;
         if (i === 0) {
           y -= r;
         } else {
@@ -325,7 +367,26 @@
           const overlap = Math.min(prev.r, r) * 0.28;
           y = prev.y - prev.r - r + overlap;
         }
-        parts.push({ x: snowman.x, y, r });
+        parts.push({ x: snowman.x, y, r, seed: ball.seed || i * 2.7 });
+      }
+      return parts;
+    }
+
+    function snowmanDrawParts(snowman) {
+      const parts = snowmanParts(snowman);
+      if (snowman.placed) {
+        const top = parts[parts.length - 1];
+        const tt = snowman.placed.t;
+        const k = clamp(1 - Math.exp(-9 * tt) * Math.cos(13 * tt), 0, 1.06);
+        top.x = snowman.placed.x + (top.x - snowman.placed.x) * k;
+        top.y = snowman.placed.y + (top.y - snowman.placed.y) * k;
+      }
+      if (snowman.wobbleAge !== undefined && snowman.wobbleAge < 1.6) {
+        const wobble = Math.sin(snowman.wobbleAge * 22) * Math.exp(-snowman.wobbleAge * 6) * 0.03;
+        for (let i = 1; i < parts.length; i++) {
+          const part = parts[i];
+          part.x += (snowman.baseY - part.y) * wobble;
+        }
       }
       return parts;
     }
@@ -351,11 +412,37 @@
       let area = 0;
       for (const part of parts) area += Math.PI * part.r * part.r * 0.82;
       if (ball) area += Math.PI * ball.r * ball.r * 0.82;
-      if (rect) addSnowMound(snowman.x, rect, Math.max(baseR * 2.2, 48), area);
+      const collapseParts = parts.map((part, index) => ({
+        x: part.x,
+        y: part.y,
+        r: part.r,
+        seed: part.seed,
+        vx: (index % 2 === 0 ? -1 : 1) * (10 + Math.min(index * 4, 16)),
+      }));
+      if (ball) {
+        collapseParts.push({
+          x: ball.x,
+          y: ball.y,
+          r: ball.r,
+          seed: ball.seed || 0,
+          vx: ball.vx * 0.04,
+        });
+      }
+      if (rect) {
+        const deltas = moundDeltas(snowman.x, rect, Math.max(baseR * 2.2, 48), area);
+        collapses.push({
+          x: snowman.x,
+          parts: collapseParts,
+          deltas,
+          elapsed: 0,
+          duration: 0.95,
+          lastEase: 0,
+        });
+      }
       const top = parts[parts.length - 1];
       const midY = (top.y + parts[0].y) / 2;
-      spawnPuffs(snowman.x, midY, 56, 260, baseR * 1.8);
-      if (ball) spawnPuffs(ball.x, ball.y, 12, 150, ball.r);
+      spawnPuffs(snowman.x, midY, 20, 150, baseR * 1.5);
+      if (ball) spawnPuffs(ball.x, ball.y, 10, 120, ball.r);
     }
 
     function tryStack(ball, rect) {
@@ -371,11 +458,19 @@
         const dy = ball.y - target.y;
         if (!nearTop(target.x, target.r, ball.x - target.x, dy)) continue;
         const groundY = target.y + target.r;
+        const targetSeed = target.seed;
+        const ballSeed = ball.seed;
         balls = balls.filter((b) => b !== target && b !== ball);
         snowmen.push({
           x: target.x,
           baseY: groundY,
-          balls: [{ r: target.r }, { r: ball.r }],
+          balls: [
+            { r: target.r, seed: targetSeed },
+            { r: ball.r, seed: ballSeed },
+          ],
+          placed: { x: ball.x, y: ball.y, t: 0 },
+          headAge: 0,
+          wobbleAge: 0,
         });
         return true;
       }
@@ -384,111 +479,170 @@
         const top = snowmanTopBall(snowman);
         const dy = ball.y - top.y;
         if (!nearTop(top.x, top.r, ball.x - top.x, dy)) continue;
-        if (ball.r > top.r + 0.5) {
+        if (ball.r > top.r * 1.2) {
           collapseSnowman(snowman, ball);
           return true;
         }
-        snowman.balls.push({ r: ball.r });
+        snowman.balls.push({ r: ball.r, seed: ball.seed });
+        snowman.placed = { x: ball.x, y: ball.y, t: 0 };
+        snowman.headAge = 0;
+        snowman.wobbleAge = 0;
         balls = balls.filter((b) => b !== ball);
         return true;
       }
       return false;
     }
 
-    function drawSnowBall(x, y, r, rot) {
-      const grad = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.65, isDark ? '#eef5ff' : '#f8fbff');
-      grad.addColorStop(1, isDark ? '#b9c9dd' : '#cfdded');
+    function drawSnowBall(x, y, r, rot, seed, squash, alpha) {
+      ctx.save();
+      if (alpha !== undefined) ctx.globalAlpha = alpha;
+      const sy = squash === undefined ? 1 : squash;
+      const phase = seed || 0;
+      const angleOffset = rot || 0;
+      const steps = 36;
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const aa = a + angleOffset;
+        const wob = 1 + 0.022 * Math.sin(aa * 3 + phase) + 0.016 * Math.sin(aa * 5 + phase * 1.6);
+        const px = x + Math.cos(a) * r * wob;
+        const py = y + Math.sin(a) * r * wob * sy;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      const grad = ctx.createRadialGradient(x - r * 0.32, y - r * 0.36, r * 0.1, x, y, r * 1.04);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.62, '#ffffff');
+      grad.addColorStop(1, isDark ? '#e5e5e5' : '#ededed');
       ctx.fillStyle = grad;
       ctx.fill();
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = isDark ? 'rgba(15,23,42,0.35)' : 'rgba(100,125,160,0.4)';
+      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = isDark ? 'rgba(0,0,0,0.34)' : 'rgba(120,120,120,0.34)';
       ctx.stroke();
-      if (r >= 8) {
+      if (r >= 6) {
         ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(rot || 0);
-        ctx.fillStyle = isDark ? 'rgba(148,163,184,0.2)' : 'rgba(100,125,160,0.12)';
-        for (const dot of [
-          [-0.32, 0.12],
-          [0.2, -0.3],
-          [0.3, 0.34],
-        ]) {
+        ctx.clip();
+        ctx.fillStyle = isDark ? 'rgba(120,120,120,0.22)' : 'rgba(120,120,120,0.14)';
+        const count = clamp(Math.round(r * 0.5), 4, 12);
+        for (let k = 0; k < count; k++) {
+          const ang = phase * 1.7 + k * 2.399 + angleOffset;
+          const rad = r * (0.25 + 0.65 * ((k * 0.618 + phase * 0.13) % 1));
           ctx.beginPath();
-          ctx.arc(dot[0] * r, dot[1] * r, Math.max(0.8, r * 0.075), 0, Math.PI * 2);
+          ctx.arc(x + Math.cos(ang) * rad, y + Math.sin(ang) * rad * sy, Math.max(0.5, r * 0.04), 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
       }
+      ctx.restore();
     }
 
     function drawTwig(x, y, dir, r) {
       ctx.save();
-      ctx.strokeStyle = '#6b4226';
-      ctx.lineWidth = Math.max(1.4, r * 0.09);
+      ctx.strokeStyle = COLORS.coal;
+      ctx.lineWidth = Math.max(1.4, r * 0.085);
       ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(x, y);
-      ctx.lineTo(x + dir * r * 0.95, y - r * 0.35);
-      ctx.moveTo(x + dir * r * 0.52, y - r * 0.19);
-      ctx.lineTo(x + dir * r * 0.68, y - r * 0.56);
+      ctx.quadraticCurveTo(x + dir * r * 0.6, y - r * 0.12, x + dir * r * 1.15, y - r * 0.52);
+      ctx.moveTo(x + dir * r * 0.52, y - r * 0.14);
+      ctx.lineTo(x + dir * r * 0.7, y - r * 0.58);
+      ctx.moveTo(x + dir * r * 0.78, y - r * 0.28);
+      ctx.lineTo(x + dir * r * 1.08, y - r * 0.2);
       ctx.stroke();
       ctx.restore();
     }
 
-    function drawButtons(part) {
+    function drawScarf(part, alpha) {
       const { x, y, r } = part;
-      ctx.fillStyle = '#1f2937';
-      for (const t of [-0.12, 0.24]) {
-        ctx.beginPath();
-        ctx.arc(x, y + r * t, Math.max(1.1, r * 0.075), 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    function drawFace(part) {
-      const { x, y, r } = part;
-      ctx.fillStyle = '#1f2937';
-      for (const eye of [
-        [x - r * 0.16, y - r * 0.23],
-        [x + r * 0.2, y - r * 0.23],
-      ]) {
-        ctx.beginPath();
-        ctx.arc(eye[0], eye[1], Math.max(1.2, r * 0.085), 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.fillStyle = '#f97316';
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const swing = (1 - alpha) * -r * 0.15;
+      ctx.fillStyle = COLORS.scarfTail;
       ctx.beginPath();
-      ctx.moveTo(x + r * 0.1, y - r * 0.03);
-      ctx.lineTo(x + r * 0.66, y + r * 0.14);
-      ctx.lineTo(x + r * 0.12, y + r * 0.16);
+      ctx.moveTo(x + r * 0.18, y + r * 0.35);
+      ctx.quadraticCurveTo(x + r * 0.55, y + r * 0.55 + swing, x + r * 0.62, y + r * 1.32 + swing);
+      ctx.lineTo(x + r * 0.28, y + r * 1.34 + swing);
+      ctx.quadraticCurveTo(x + r * 0.3, y + r * 0.82, x + r * 0.02, y + r * 0.55);
       ctx.closePath();
       ctx.fill();
-      for (const dot of [
-        [x - r * 0.05, y + r * 0.32],
-        [x + r * 0.12, y + r * 0.39],
-        [x + r * 0.28, y + r * 0.36],
-      ]) {
+      ctx.fillStyle = COLORS.scarf;
+      ctx.beginPath();
+      ctx.moveTo(x - r * 0.92, y + r * 0.16);
+      ctx.quadraticCurveTo(x - r * 0.45, y + r * 0.58, x - r * 0.02, y + r * 0.54);
+      ctx.quadraticCurveTo(x + r * 0.48, y + r * 0.52, x + r * 0.94, y + r * 0.12);
+      ctx.quadraticCurveTo(x + r * 0.9, y + r * 0.58, x + r * 0.36, y + r * 0.8);
+      ctx.quadraticCurveTo(x - r * 0.06, y + r * 0.94, x - r * 0.5, y + r * 0.78);
+      ctx.quadraticCurveTo(x - r * 0.9, y + r * 0.62, x - r * 0.92, y + r * 0.16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSnowmanFace(part, age) {
+      const scale = clamp(1 - Math.exp(-7 * age) * Math.cos(14 * age), 0, 1.12);
+      if (scale <= 0.02) return;
+      const { x, y, r } = part;
+      const gx = pointer ? clamp((pointer.x - x) / (r * 5), -1, 1) : 0;
+      const gy = pointer ? clamp((pointer.y - y) / (r * 5), -1, 1) : 0;
+      const fx = x + gx * r * 0.1;
+      const fy = y + gy * r * 0.08;
+
+      ctx.fillStyle = COLORS.coal;
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(fx + side * r * 0.27, fy - r * 0.13);
+        ctx.scale(scale * r * 0.105, scale * r * 0.105);
         ctx.beginPath();
-        ctx.arc(dot[0], dot[1], Math.max(0.9, r * 0.05), 0, Math.PI * 2);
-        ctx.fillStyle = '#1f2937';
+        ctx.moveTo(-1, 0.2);
+        ctx.quadraticCurveTo(-0.9, -1, 0.2, -1);
+        ctx.quadraticCurveTo(1.1, -0.8, 1, -0.1);
+        ctx.quadraticCurveTo(0.8, 0.9, -0.2, 0.9);
+        ctx.quadraticCurveTo(-1, 0.8, -1, 0.2);
         ctx.fill();
+        ctx.restore();
       }
+
+      const dir = gx < -0.05 ? -1 : 1;
+      ctx.save();
+      ctx.translate(fx, fy + r * 0.08);
+      ctx.scale(scale * dir, scale);
+      ctx.fillStyle = COLORS.carrot;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.06, -r * 0.13);
+      ctx.quadraticCurveTo(r * 0.28, -r * 0.14, r * 0.72, r * 0.04);
+      ctx.quadraticCurveTo(r * 0.32, r * 0.17, -r * 0.05, r * 0.16);
+      ctx.quadraticCurveTo(-r * 0.14, r * 0.02, -r * 0.06, -r * 0.13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(120,55,25,0.2)';
+      ctx.beginPath();
+      ctx.moveTo(r * 0.08, r * 0.07);
+      ctx.quadraticCurveTo(r * 0.4, r * 0.07, r * 0.72, r * 0.04);
+      ctx.quadraticCurveTo(r * 0.32, r * 0.17, r * 0.02, r * 0.16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
 
     function drawSnowman(snowman) {
-      const parts = snowmanParts(snowman);
-      for (const part of parts) drawSnowBall(part.x, part.y, part.r);
+      const parts = snowmanDrawParts(snowman);
+      for (const part of parts) drawSnowBall(part.x, part.y, part.r, 0, part.seed);
       if (parts.length < 2) return;
       const top = parts[parts.length - 1];
       const below = parts[parts.length - 2];
-      drawTwig(below.x - below.r * 0.85, below.y - below.r * 0.12, -1, below.r);
-      drawTwig(below.x + below.r * 0.85, below.y - below.r * 0.12, 1, below.r);
-      for (let i = 0; i < parts.length - 1; i++) drawButtons(parts[i]);
-      drawFace(top);
+      const age = snowman.headAge || 0;
+      const armScale = clamp(1 - Math.exp(-6 * age) * Math.cos(11 * age), 0, 1.08);
+      if (armScale > 0.04) {
+        drawTwig(below.x - below.r * 0.82, below.y - below.r * 0.08, -1, below.r * armScale);
+        drawTwig(below.x + below.r * 0.82, below.y - below.r * 0.08, 1, below.r * armScale);
+      }
+      if (snowman.balls.length >= SCARF_BALLS) {
+        const scarfAlpha = clamp((age - 0.15) / 0.35, 0, 1);
+        if (scarfAlpha > 0) drawScarf(top, scarfAlpha);
+      }
+      drawSnowmanFace(top, age);
     }
 
     function findSnowmanHitAt(x, y, r) {
@@ -527,6 +681,17 @@
       }
     }
 
+    function updateSnowmen(dt) {
+      for (const snowman of snowmen) {
+        snowman.headAge = (snowman.headAge || 0) + dt;
+        snowman.wobbleAge = (snowman.wobbleAge === undefined ? 10 : snowman.wobbleAge) + dt;
+        if (snowman.placed) {
+          snowman.placed.t += dt;
+          if (snowman.placed.t > 0.65) snowman.placed = null;
+        }
+      }
+    }
+
     function updateBalls(dt, rect) {
       for (let i = balls.length - 1; i >= 0; i--) {
         const ball = balls[i];
@@ -538,22 +703,33 @@
         ball.y += ball.vy * dt;
         ball.rot = (ball.rot || 0) + (ball.vx * dt) / Math.max(4, ball.r);
 
+        if (rect) {
+          const minX = rect.left + ball.r;
+          const maxX = rect.right - ball.r;
+          if (ball.x < minX) {
+            ball.x = minX;
+            if (ball.vx < 0) ball.vx = -ball.vx * 0.35;
+          } else if (ball.x > maxX) {
+            ball.x = maxX;
+            if (ball.vx > 0) ball.vx = -ball.vx * 0.35;
+          }
+        }
+
         const speed = Math.hypot(ball.vx, ball.vy);
         if (speed > THROW_SPEED) {
-          const hit =
-            findSnowmanHitAt(ball.x, ball.y, ball.r) ||
-            findSnowmanHitAt((prevX + ball.x) / 2, (prevY + ball.y) / 2, ball.r);
-          if (hit) {
-            collapseSnowman(hit, ball);
+          const hit = findSnowmanHitAt(ball.x, ball.y, ball.r);
+          const midHit = findSnowmanHitAt((prevX + ball.x) / 2, (prevY + ball.y) / 2, ball.r);
+          if (hit || midHit) {
+            collapseSnowman(hit || midHit, ball);
             continue;
           }
         }
         updateSnowmenCollision(ball);
 
-        if (rect && ball.x >= rect.left - ball.r * 0.25 && ball.x <= rect.right + ball.r * 0.25) {
+        if (rect) {
           const surface = rect.top - snowHeightAt(ball.x, rect);
           const contactY = surface - ball.r;
-          if (ball.y >= contactY) {
+          if (ball.vy >= 0 && ball.y >= contactY) {
             const moved = Math.abs(ball.x - prevX);
             if (moved > 0.04 && snowHeightAt(ball.x, rect) > 0.15) {
               consumeSnow(ball, rect, Math.min(2, 0.15 + moved * 0.28));
@@ -561,22 +737,37 @@
             }
             const ground = rect.top - snowHeightAt(ball.x, rect) - ball.r;
             if (ball.y > ground) ball.y = ground;
+            ball.rest = true;
             if (ball.vy > 120) {
               if (ball.vy > 260) {
                 spawnPuffs(ball.x, ground + ball.r, 3, 70 + ball.vy * 0.1, ball.r * 0.4);
               }
               ball.vy = -ball.vy * 0.22;
+              ball.rest = false;
             } else {
               ball.vy = 0;
             }
             ball.vx *= Math.pow(0.32, dt);
             if (Math.abs(ball.vx) < 2.5) ball.vx = 0;
+          } else {
+            ball.rest = false;
           }
-        } else if (ball.y > height + 80) {
-          balls.splice(i, 1);
-          if (hoverBall === ball) hoverBall = null;
-          if (held && held.ball === ball) held = null;
-          continue;
+        }
+      }
+    }
+
+    function drawCollapses(rect) {
+      if (!rect) return;
+      for (const collapse of collapses) {
+        const p = Math.min(1, collapse.elapsed / collapse.duration);
+        const fall = 1 - Math.pow(1 - p, 3);
+        const alpha = 1 - clamp((p - 0.55) / 0.45, 0, 1);
+        for (const part of collapse.parts) {
+          const x = clamp(part.x + part.vx * p, rect.left + part.r * 0.5, rect.right - part.r * 0.5);
+          const ground = rect.top - snowHeightAt(x, rect) - part.r * 0.18;
+          const y = part.y + (ground - part.y) * fall;
+          const squash = 1 - 0.68 * p;
+          drawSnowBall(x, y, part.r, 0, part.seed, squash, alpha);
         }
       }
     }
@@ -584,7 +775,8 @@
     function drawEntities(rect) {
       if (!rect) return;
       for (const snowman of snowmen) drawSnowman(snowman);
-      for (const ball of balls) drawSnowBall(ball.x, ball.y, ball.r, ball.rot || 0);
+      for (const ball of balls) drawSnowBall(ball.x, ball.y, ball.r, ball.rot || 0, ball.seed);
+      drawCollapses(rect);
     }
 
     /* ---------- Geometry and pointer interaction ---------- */
@@ -610,6 +802,10 @@
           for (const snowman of snowmen) {
             snowman.x += dx;
             snowman.baseY += dy;
+            if (snowman.placed) {
+              snowman.placed.x += dx;
+              snowman.placed.y += dy;
+            }
           }
         }
       }
@@ -653,12 +849,21 @@
       const r = HOVER_RADIUS;
       const bx = clamp(x, rect.left + r, rect.right - r);
       const by = rect.top - snowHeightAt(bx, rect) - r;
-      const ball = { x: bx, y: by, r, vx: 0, vy: 0, rot: 0 };
+      const ball = { x: bx, y: by, r, vx: 0, vy: 0, rot: 0, seed: Math.random() * 10 };
       balls.push(ball);
       hoverBall = ball;
       hoverTargetX = x;
       consumeSnow(ball, rect, 0.35);
       ball.y = rect.top - snowHeightAt(ball.x, rect) - ball.r;
+    }
+
+    function clampHeldBall(ball, rect) {
+      if (!rect) return;
+      const minX = rect.left + ball.r;
+      const maxX = rect.right - ball.r;
+      ball.x = clamp(ball.x, minX, maxX);
+      const ground = rect.top - snowHeightAt(ball.x, rect) - ball.r;
+      if (ball.y > ground) ball.y = ground;
     }
 
     function updateHoverBall(dt, rect) {
@@ -694,6 +899,7 @@
       if (!active) return;
       const x = e.clientX;
       const y = e.clientY;
+      pointer = { x, y };
       const rect = ledgePrev || getLedgeRect();
 
       if (held) {
@@ -701,9 +907,11 @@
         const ball = held.ball;
         ball.x = x - held.offsetX;
         ball.y = y - held.offsetY;
+        clampHeldBall(ball, rect);
+        consumeWhileNearPile(ball, rect);
+        clampHeldBall(ball, rect);
         held.samples.push({ x: ball.x, y: ball.y, t: performance.now() });
         if (held.samples.length > 12) held.samples.shift();
-        consumeWhileNearPile(ball, rect);
         return;
       }
 
@@ -765,6 +973,7 @@
       };
       ball.vx = 0;
       ball.vy = 0;
+      ball.rest = false;
       suppressClickUntil = performance.now() + 350;
       root.classList.add('szkpp-snow-dragging');
     }
@@ -773,6 +982,7 @@
       if (!active || (e.button !== undefined && e.button !== 0)) return;
       const x = e.clientX;
       const y = e.clientY;
+      pointer = { x, y };
       const rect = ledgePrev || getLedgeRect();
       const hit = hitBall(x, y);
       if (hit) {
@@ -790,7 +1000,15 @@
       if (snowHeightAt(x, rect) < 1.2) return;
       const r = HOVER_RADIUS;
       const bx = clamp(x, rect.left + r, rect.right - r);
-      const ball = { x: bx, y: rect.top - snowHeightAt(bx, rect) - r, r, vx: 0, vy: 0, rot: 0 };
+      const ball = {
+        x: bx,
+        y: rect.top - snowHeightAt(bx, rect) - r,
+        r,
+        vx: 0,
+        vy: 0,
+        rot: 0,
+        seed: Math.random() * 10,
+      };
       balls.push(ball);
       consumeSnow(ball, rect, 0.5);
       ball.y = rect.top - snowHeightAt(ball.x, rect) - ball.r;
@@ -839,7 +1057,11 @@
     function onPointerUp(e) {
       if (!active) return;
       if (held && typeof e.clientX === 'number') {
-        held.samples.push({ x: e.clientX - held.offsetX, y: e.clientY - held.offsetY, t: performance.now() });
+        const rect = ledgePrev || getLedgeRect();
+        held.ball.x = e.clientX - held.offsetX;
+        held.ball.y = e.clientY - held.offsetY;
+        clampHeldBall(held.ball, rect);
+        held.samples.push({ x: held.ball.x, y: held.ball.y, t: performance.now() });
         if (held.samples.length > 12) held.samples.shift();
       }
       finishPointer(e, false);
@@ -896,6 +1118,8 @@
       updateFlakes(dt, now);
       updateHoverBall(dt, rect);
       updateBalls(dt, rect);
+      updateSnowmen(dt);
+      updateCollapses(dt);
       updatePuffs(dt);
 
       ctx.clearRect(0, 0, width, height);
