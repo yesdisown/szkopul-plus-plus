@@ -799,8 +799,12 @@
         </aside>
       </div>
       <canvas class="szkpp-fireworks" id="szkpp-fireworks" aria-hidden="true" hidden></canvas>
+      <canvas class="szkpp-confetti" id="szkpp-confetti" aria-hidden="true" hidden></canvas>
       <canvas class="szkpp-snow" id="szkpp-snow" aria-hidden="true" hidden></canvas>
       <canvas class="szkpp-spring" id="szkpp-spring" aria-hidden="true" hidden></canvas>
+      <canvas class="szkpp-summer" id="szkpp-summer" aria-hidden="true" hidden></canvas>
+      <canvas class="szkpp-autumn" id="szkpp-autumn" aria-hidden="true" hidden></canvas>
+      <canvas class="szkpp-programmer" id="szkpp-programmer" aria-hidden="true" hidden></canvas>
     </div>`;
 
   function getUsername() {
@@ -1111,6 +1115,14 @@
     const spring = springCanvas && globalThis.SzkopulPPSpring ? globalThis.SzkopulPPSpring.create(springCanvas) : null;
     const fireworksCanvas = document.getElementById('szkpp-fireworks');
     const fireworks = fireworksCanvas && globalThis.SzkopulPPFireworks ? globalThis.SzkopulPPFireworks.create(fireworksCanvas) : null;
+    const summerCanvas = document.getElementById('szkpp-summer');
+    const summer = summerCanvas && globalThis.SzkopulPPSummer ? globalThis.SzkopulPPSummer.create(summerCanvas) : null;
+    const autumnCanvas = document.getElementById('szkpp-autumn');
+    const autumn = autumnCanvas && globalThis.SzkopulPPAutumn ? globalThis.SzkopulPPAutumn.create(autumnCanvas) : null;
+    const programmerCanvas = document.getElementById('szkpp-programmer');
+    const programmer = programmerCanvas && globalThis.SzkopulPPProgrammer ? globalThis.SzkopulPPProgrammer.create(programmerCanvas) : null;
+    const confettiCanvas = document.getElementById('szkpp-confetti');
+    const confetti = confettiCanvas && globalThis.SzkopulPPConfetti ? globalThis.SzkopulPPConfetti.create(confettiCanvas) : null;
     let homeElements = (initialSettings && initialSettings.home && initialSettings.home.elements) || SPP.normalizeSettings(initialSettings).home.elements;
     function syncSeasonEffects(elements = homeElements) {
       const enabled = elements.snow !== false;
@@ -1118,6 +1130,9 @@
       const newyear = enabled && season === 'newyear' && !!fireworks;
       if (snow) snow.setEnabled(enabled && season === 'snow');
       if (spring) spring.setEnabled(enabled && season === 'spring');
+      if (summer) summer.setEnabled(enabled && season === 'summer');
+      if (autumn) autumn.setEnabled(enabled && season === 'autumn');
+      if (programmer) programmer.setEnabled(enabled && season === 'programmer');
       if (fireworks) fireworks.setEnabled(newyear);
       document.documentElement.classList.toggle('szkpp-newyear', newyear);
     }
@@ -1155,6 +1170,7 @@
     const randomBtn = document.getElementById('szkpp-todo-random');
     const clearBtn = document.getElementById('szkpp-todo-clear');
     let lastTodoSignature = '';
+    let lastTodoAllDone = null;
 
     const searchRoot = document.getElementById('szkpp-search');
     const searchInput = document.getElementById('szkpp-search-input');
@@ -1436,6 +1452,7 @@
 
       const pending = !!activity.user && !activity.loaded;
       const left = state.todo.length - solvedCount;
+      const allDone = state.todo.length > 0 && solvedCount === state.todo.length;
       const signature = JSON.stringify([
         pending,
         left,
@@ -1456,6 +1473,10 @@
       ]);
       if (signature === lastTodoSignature) return;
       lastTodoSignature = signature;
+      if (lastTodoAllDone === false && allDone && homeElements.todo !== false && confetti) {
+        confetti.celebrate();
+      }
+      lastTodoAllDone = allDone;
 
       todoList.textContent = '';
 
