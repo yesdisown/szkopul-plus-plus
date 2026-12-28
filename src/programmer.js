@@ -1,6 +1,6 @@
-/* szkopul++ — Programmer's Day (256th day of the year) code rain.
- * Falling columns of digits, brackets and code punctuation; the pointer nudges
- * and glitches nearby glyphs, and clicking sends out a glitch pulse.
+/* szkopul++ — Programmer's Day (256th day of the year) Matrix-style code rain.
+ * Dense falling columns of glyphs with bright heads and long fading trails.
+ * The pointer glitches nearby columns; clicking sends a bright ripple through it.
  * Classic script: sets globalThis.SzkopulPPProgrammer = { create }.
  */
 (function () {
@@ -12,22 +12,25 @@
   const randInt = (a, b) => Math.floor(rand(a, b + 1));
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
-  const CODE_CHARS = '01{}[]()<>;:=+-*/#&|^~!?%$@_abcxyz01{}[]'.split('');
-  const PALETTE_DARK = [
-    [92, 255, 170],
-    [94, 234, 255],
-    [128, 255, 204],
-    [114, 190, 255],
-    [58, 224, 140],
+  const GLYPHS = '01{}[]()<>;:=+-*/#&|^~!?%$@_abcxyz0123456789ABCDEF{}[];'.split('');
+
+  const DARK_TRAIL = [
+    [44, 255, 123],
+    [33, 232, 145],
+    [80, 255, 170],
+    [28, 214, 168],
+    [64, 242, 108],
   ];
-  const PALETTE_LIGHT = [
-    [8, 122, 84],
-    [0, 126, 128],
-    [12, 104, 128],
-    [22, 101, 52],
-    [8, 116, 102],
-    [14, 98, 160],
+  const DARK_HEAD = [222, 255, 235];
+
+  const LIGHT_TRAIL = [
+    [4, 120, 80],
+    [2, 104, 86],
+    [8, 134, 92],
+    [6, 108, 72],
+    [0, 112, 112],
   ];
+  const LIGHT_HEAD = [2, 58, 40];
 
   function rgba(color, alpha) {
     return `rgba(${color[0]},${color[1]},${color[2]},${alpha.toFixed(3)})`;
@@ -55,152 +58,161 @@
     const pointer = {
       x: -9999,
       y: -9999,
-      vx: 0,
-      vy: 0,
       inside: false,
       lastTime: 0,
     };
 
-    function palette() {
-      return isDark ? PALETTE_DARK : PALETTE_LIGHT;
-    }
-
-    function randomChar() {
-      return pick(CODE_CHARS);
-    }
-
     function seedColumn(col) {
-      col.cell = rand(15, 18.5);
-      col.size = rand(11, 14);
-      col.len = randInt(5, 13);
-      col.speed = rand(30, 82);
-      col.alpha = rand(0.55, 0.95);
-      col.color = pick(palette());
-      col.chars = Array.from({ length: col.len }, randomChar);
-      col.timer = rand(0.2, 1.0);
+      col.cell = rand(14.5, 16.2);
+      col.size = rand(12, 13.8);
+      col.len = randInt(14, 34);
+      col.speed = rand(46, 124);
+      col.alpha = rand(0.62, 1);
+      col.color = pick(isDark ? DARK_TRAIL : LIGHT_TRAIL);
+      col.chars = Array.from({ length: col.len }, () => pick(GLYPHS));
+      col.timer = rand(0.15, 0.9);
       col.boost = 1;
-      col.seed = Math.floor(Math.random() * 10000);
+      col.seed = Math.floor(Math.random() * 9999);
+      col.glitch = 0;
     }
 
     function buildColumns() {
       columns = [];
       pulses = [];
-      const margin = 26;
-      const spacing = clamp(vw / 50, 17, 25);
-      const count = Math.max(16, Math.floor((vw - margin * 2) / spacing));
+      const margin = 10;
+      const spacing = clamp(vw / 64, 15, 18.5);
+      const count = Math.max(20, Math.floor((vw - margin * 2) / spacing));
       const usable = vw - margin * 2;
       for (let i = 0; i < count; i++) {
-        const col = { index: i };
+        const col = { index: i, layer: Math.random() < 0.34 ? 0 : 1 };
         seedColumn(col);
-        col.x = margin + ((i + 0.5) / count) * usable + rand(-2.5, 2.5);
-        col.y = rand(-col.cell * 2.5, vh + 24);
-        if (Math.random() < 0.45) col.speed *= 0.72;
+        col.x = margin + ((i + 0.5) / count) * usable;
+        col.y = rand(-col.len * col.cell * 0.25, vh + col.len * col.cell * 0.45);
+        if (col.layer === 0) {
+          col.speed *= 0.72;
+          col.alpha *= 0.72;
+          col.size *= 0.92;
+        }
         columns.push(col);
       }
+      columns.sort((a, b) => a.layer - b.layer);
     }
 
     function resetColumn(col) {
       seedColumn(col);
-      col.y = -col.len * col.cell - rand(10, 110);
-      col.x = clamp(col.x + rand(-4, 4), 18, vw - 18);
+      col.y = -rand(0, col.cell * 1.5);
+      if (col.layer === 0) {
+        col.speed *= 0.72;
+        col.alpha *= 0.72;
+        col.size *= 0.92;
+      }
     }
 
-    function glitchChar(col, j, time) {
-      const step = Math.floor(time / 72);
-      const idx = (col.seed + j * 31 + step * 7 + col.index * 13) % CODE_CHARS.length;
-      return CODE_CHARS[idx];
+    function glyphAt(col, j, time) {
+      if (col.glitch > 0.16) {
+        const step = Math.floor(time / 64 + j * 0.37);
+        const idx = (col.seed + j * 31 + step * 7 + col.index * 13) % GLYPHS.length;
+        return GLYPHS[idx];
+      }
+      return col.chars[j];
     }
 
     function updateColumns(dt, time) {
       for (const col of columns) {
-        col.boost += (1 - col.boost) * Math.min(1, dt * 2.2);
+        col.boost += (1 - col.boost) * Math.min(1, dt * 2.4);
         col.y += col.speed * col.boost * dt;
-        if (col.y - col.len * col.cell > vh + 24) resetColumn(col);
+        col.glitch *= Math.exp(-dt * (4.5 + col.index % 3));
+        if (col.y - col.len * col.cell > vh + 26) resetColumn(col);
         col.timer -= dt;
         if (col.timer <= 0) {
-          col.timer = rand(0.22, 1.1);
-          if (col.chars.length) {
-            col.chars[randInt(0, col.chars.length - 1)] = randomChar();
-          }
+          col.timer = rand(0.12, 0.8);
+          if (col.chars.length) col.chars[randInt(0, col.chars.length - 1)] = pick(GLYPHS);
         }
       }
+
       for (let i = pulses.length - 1; i >= 0; i--) {
-        pulses[i].life += dt;
-        if (pulses[i].life >= pulses[i].duration) {
+        const p = pulses[i];
+        p.life += dt;
+        if (p.life >= p.duration) {
           pulses.splice(i, 1);
         } else {
-          const t = pulses[i].life / pulses[i].duration;
-          pulses[i].r = pulses[i].maxR * (1 - Math.pow(1 - t, 2.2));
+          const t = p.life / p.duration;
+          p.r = p.maxR * (1 - Math.pow(1 - t, 2.1));
+          for (const col of columns) {
+            const dx = col.x - p.x;
+            const dy = clamp(col.y - p.y, -p.r, p.r);
+            const dist = Math.hypot(dx, dy - 40);
+            if (Math.abs(dist - p.r) < 44 && Math.abs(dx) < 160) {
+              col.glitch = Math.max(col.glitch, (1 - p.life / p.duration) * 0.9);
+              col.boost = Math.max(col.boost, 1 + (1 - p.life / p.duration) * 0.8);
+            }
+          }
         }
       }
     }
 
     function drawColumns(time) {
       const dark = isDark;
-      const headColor = dark ? [228, 255, 242] : [2, 78, 56];
-      const pulseColor = dark ? [100, 255, 190] : [10, 130, 96];
+      const headColor = dark ? DARK_HEAD : LIGHT_HEAD;
+      const pulseColor = dark ? [100, 255, 190] : [4, 96, 76];
+
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
+      ctx.textBaseline = 'middle';
+      ctx.lineCap = 'round';
 
       for (const col of columns) {
         ctx.font = `600 ${col.size.toFixed(1)}px "JetBrains Mono", "Fira Code", ui-monospace, monospace`;
-        for (let j = 0; j < col.len; j++) {
-          let gx = col.x;
+        const len = col.len;
+        for (let j = 0; j < len; j++) {
           let gy = col.y - j * col.cell;
-          if (gy < -col.cell || gy > vh + col.cell) continue;
+          if (gy < -col.cell * 1.2 || gy > vh + col.cell * 1.2) continue;
+          let gx = col.x;
+          let glitch = col.glitch;
+          let char = glyphAt(col, j, time);
 
-          let char = col.chars[j];
-          let glitch = 0;
           if (pointer.inside) {
             const dx = gx - pointer.x;
             const dy = gy - pointer.y;
-            const dist = Math.hypot(dx, dy);
-            if (dist < 105 && dist > 0.01) {
-              const f = Math.pow(1 - dist / 105, 2);
-              gx += (dx / dist) * f * 24;
-              gy += (dy / dist) * f * 16;
-              glitch = Math.max(glitch, f);
-            }
-          }
-          for (const p of pulses) {
-            const dx = gx - p.x;
-            const dy = gy - p.y;
-            const dist = Math.hypot(dx, dy);
-            if (Math.abs(dist - p.r) < 26 && dist > 0.01) {
-              const f = (1 - Math.abs(dist - p.r) / 26) * (1 - p.life / p.duration) * 0.9;
-              gx += (dx / dist) * f * 26;
-              gy += (dy / dist) * f * 20;
-              glitch = Math.max(glitch, f * 1.15);
-            }
-            if (dist < 22) {
-              glitch = Math.max(glitch, (1 - p.life / p.duration) * 0.7);
+            if (Math.abs(dx) < 72 && Math.abs(dy) < 76) {
+              const dist = Math.hypot(dx, dy);
+              if (dist < 88) {
+                const f = Math.pow(1 - dist / 88, 1.6);
+                gx += (dx >= 0 ? 1 : -1) * f * 7;
+                gy += (dy >= 0 ? 1 : -1) * f * 5;
+                glitch = Math.max(glitch, f * 0.85);
+                char = glyphAt({ ...col, glitch: f }, j, time);
+              }
             }
           }
 
-          if (glitch > 0.22) char = glitchChar(col, j, time);
-          const along = 1 - j / col.len;
-          let alpha = (0.13 + 0.87 * Math.pow(along, 1.5)) * col.alpha * (dark ? 0.94 : 0.78);
-          const flicker = 0.88 + 0.12 * Math.sin(time * 0.003 + col.seed + j * 1.7);
-          alpha *= flicker;
-          if (glitch > 0.05) alpha = Math.min(dark ? 0.98 : 0.74, alpha + glitch * 0.42);
-          if (j === 0) alpha = Math.min(dark ? 1 : 0.8, alpha * 1.35 + 0.12);
-          if (alpha <= 0.025) continue;
-
-          if (j === 0 || glitch > 0.35) {
-            ctx.fillStyle = rgba(glitch > 0.35 ? pulseColor : headColor, alpha);
+          let alpha;
+          let color = col.color;
+          if (j === 0) {
+            alpha = Math.min(1, 0.98 + glitch * 0.2);
+            color = headColor;
+          } else if (j <= 3) {
+            const headFade = 1 - (j - 1) * 0.09;
+            alpha = Math.min(1, (0.92 * headFade + glitch * 0.3) * col.alpha + 0.05);
           } else {
-            ctx.fillStyle = rgba(col.color, alpha);
+            const k = (j - 4) / Math.max(1, len - 4);
+            alpha = Math.pow(1 - k, 1.55) * 0.64 * col.alpha + 0.03;
           }
+          const flicker = 0.92 + 0.08 * Math.sin(time * 0.0038 + col.seed + j * 1.53);
+          alpha *= flicker;
+          if (glitch > 0.08) alpha = Math.min(dark ? 1 : 0.95, alpha + glitch * 0.34);
+          if (alpha <= 0.02) continue;
+          if (glitch > 0.42) color = pulseColor;
+          ctx.fillStyle = rgba(color, alpha);
           ctx.fillText(char, gx, gy);
         }
       }
 
       for (const p of pulses) {
         const life = p.life / p.duration;
-        const alpha = (1 - life) * (dark ? 0.24 : 0.2);
-        if (alpha <= 0.005) continue;
+        const alpha = (1 - life) * (dark ? 0.14 : 0.13);
+        if (alpha <= 0.004) continue;
         ctx.strokeStyle = rgba(pulseColor, alpha);
-        ctx.lineWidth = 1.25;
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, TAU);
         ctx.stroke();
@@ -219,22 +231,21 @@
       lastFrame = now;
       const dt = Math.min(0.05, rawDt);
       isDark = root.getAttribute('data-darkreader-scheme') === 'dark';
+      if (pointer.inside) {
+        const idle = now - pointer.lastTime;
+        if (idle > 140) pointer.inside = false;
+      }
 
-      if (window.innerWidth !== vw || window.innerHeight !== vh) {
-        vw = window.innerWidth;
-        vh = window.innerHeight;
-        dpr = Math.min(2, window.devicePixelRatio || 1);
+      const nextW = window.innerWidth;
+      const nextH = window.innerHeight;
+      const nextDpr = Math.min(2, window.devicePixelRatio || 1);
+      if (nextW !== vw || nextH !== vh || nextDpr !== dpr) {
+        vw = nextW;
+        vh = nextH;
+        dpr = nextDpr;
         canvas.width = Math.max(1, Math.round(vw * dpr));
         canvas.height = Math.max(1, Math.round(vh * dpr));
         buildColumns();
-      }
-
-      if (pointer.inside) {
-        const idle = now - pointer.lastTime;
-        if (idle > 150) {
-          pointer.vx *= Math.exp(-dt * 8);
-          pointer.vy *= Math.exp(-dt * 8);
-        }
       }
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -244,21 +255,18 @@
     }
 
     function onPointerMove(event) {
-      const now = performance.now();
-      const x = event.clientX;
-      const y = event.clientY;
-      const dt = Math.max(0.008, (now - (pointer.lastTime || now)) / 1000);
-      if (pointer.inside) {
-        pointer.vx = clamp((x - pointer.x) / dt, -1700, 1700);
-        pointer.vy = clamp((y - pointer.y) / dt, -1700, 1700);
-      } else {
-        pointer.vx = 0;
-        pointer.vy = 0;
-      }
-      pointer.x = x;
-      pointer.y = y;
-      pointer.lastTime = now;
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      pointer.lastTime = performance.now();
       pointer.inside = true;
+      for (const col of columns) {
+        const dx = col.x - pointer.x;
+        const dy = clamp(pointer.y - (col.y - col.cell * 3), -120, 120);
+        const dist = Math.hypot(dx, dy * 0.55);
+        if (dist < 76) {
+          col.glitch = Math.max(col.glitch, (1 - dist / 76) * 0.8);
+        }
+      }
     }
 
     function onPointerLeave() {
@@ -271,11 +279,12 @@
       const y = event.clientY;
       if (x < 0 || y < 0 || x > vw || y > vh) return;
       if (pulses.length >= 5) pulses.shift();
-      pulses.push({ x, y, r: 0, maxR: 230, life: 0, duration: 0.72 });
+      pulses.push({ x, y, r: 0, maxR: 260, life: 0, duration: 0.8 });
       for (const col of columns) {
         if (Math.abs(col.x - x) < 110) {
-          col.boost = Math.max(col.boost, 1.7);
-          col.timer = Math.min(col.timer, 0.05);
+          col.glitch = Math.max(col.glitch, 0.9);
+          col.boost = Math.max(col.boost, 1.75);
+          col.timer = Math.min(col.timer, 0.04);
         }
       }
     }
@@ -303,8 +312,6 @@
       columns = [];
       pulses = [];
       pointer.inside = false;
-      pointer.vx = 0;
-      pointer.vy = 0;
       pointer.lastTime = 0;
       hiddenPaused = false;
     }
