@@ -73,17 +73,10 @@
     }
   }
 
-  function dayOfYear(date) {
-    const start = Date.UTC(date.getFullYear(), 0, 1);
-    const current = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-    return Math.round((current - start) / 86400000) + 1;
-  }
-
   function getEffectSeason(date) {
     const now = date || new Date();
     const month = now.getMonth();
     const day = now.getDate();
-    if (dayOfYear(now) === 256) return 'programmer';
     if ((month === 11 && day === 31) || (month === 0 && day === 1)) return 'newyear';
     if ((month === 11 && day >= 20) || (month === 0 && day <= 6)) return 'snow';
     if ((month === 2 && day >= 20) || (month === 3 && day <= 10)) return 'spring';

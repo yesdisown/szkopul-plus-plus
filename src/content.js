@@ -804,7 +804,6 @@
       <canvas class="szkpp-spring" id="szkpp-spring" aria-hidden="true" hidden></canvas>
       <canvas class="szkpp-summer" id="szkpp-summer" aria-hidden="true" hidden></canvas>
       <canvas class="szkpp-autumn" id="szkpp-autumn" aria-hidden="true" hidden></canvas>
-      <canvas class="szkpp-programmer" id="szkpp-programmer" aria-hidden="true" hidden></canvas>
     </div>`;
 
   function getUsername() {
@@ -1119,8 +1118,6 @@
     const summer = summerCanvas && globalThis.SzkopulPPSummer ? globalThis.SzkopulPPSummer.create(summerCanvas) : null;
     const autumnCanvas = document.getElementById('szkpp-autumn');
     const autumn = autumnCanvas && globalThis.SzkopulPPAutumn ? globalThis.SzkopulPPAutumn.create(autumnCanvas) : null;
-    const programmerCanvas = document.getElementById('szkpp-programmer');
-    const programmer = programmerCanvas && globalThis.SzkopulPPProgrammer ? globalThis.SzkopulPPProgrammer.create(programmerCanvas) : null;
     const confettiCanvas = document.getElementById('szkpp-confetti');
     const confetti = confettiCanvas && globalThis.SzkopulPPConfetti ? globalThis.SzkopulPPConfetti.create(confettiCanvas) : null;
     let homeElements = (initialSettings && initialSettings.home && initialSettings.home.elements) || SPP.normalizeSettings(initialSettings).home.elements;
@@ -1132,10 +1129,8 @@
       if (spring) spring.setEnabled(enabled && season === 'spring');
       if (summer) summer.setEnabled(enabled && season === 'summer');
       if (autumn) autumn.setEnabled(enabled && season === 'autumn');
-      if (programmer) programmer.setEnabled(enabled && season === 'programmer');
       if (fireworks) fireworks.setEnabled(newyear);
       document.documentElement.classList.toggle('szkpp-newyear', newyear);
-      document.documentElement.classList.toggle('szkpp-programmer-mode', enabled && season === 'programmer');
     }
     window.setInterval(() => {
       if (!document.hidden) syncSeasonEffects();
