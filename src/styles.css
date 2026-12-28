@@ -117,7 +117,6 @@ footer.footer #szkopul-contact-form-open-div.szkpp-contact-in-footer #szkopul-co
 
 .szkpp-snow,
 .szkpp-spring,
-.szkpp-summer,
 .szkpp-fireworks {
   position: fixed;
   inset: 0;
@@ -131,8 +130,7 @@ footer.footer #szkopul-contact-form-open-div.szkpp-contact-in-footer #szkopul-co
 
 .szkpp-fireworks[hidden],
 .szkpp-snow[hidden],
-.szkpp-spring[hidden],
-.szkpp-summer[hidden] {
+.szkpp-spring[hidden] {
   display: none !important;
 }
 
