@@ -31,7 +31,16 @@
   const COAL = '#262626';
   const CARROT = '#f97316';
   const TWIG = '#6b4226';
-  const BLUSH = 'rgba(244, 114, 132, 0.4)';
+  const EYE_A = [
+    [-1, 0.35], [-0.25, 1.1], [0.85, 0.75], [1, -0.45], [0.1, -1.05], [-0.85, -0.7],
+  ];
+  const EYE_B = [
+    [-0.85, 0.85], [0.5, 1.05], [1.1, -0.1], [0.4, -1.05], [-0.95, -0.55],
+  ];
+  const NOSE = [
+    [28.8, 3.3], [22.4, 3.4], [19.6, 3.5], [12.8, 4.3], [0.2, 4.7], [-3.1, 3],
+    [-5, 0.6], [-4.7, -1.5], [0.4, -4.6], [7.2, -3.8], [23.2, -1.8], [28.6, -1],
+  ];
 
   // Our white native palette injected into Claude's look structure.
   const LOOK = {
@@ -1935,7 +1944,7 @@
     ctx.translate(-point.a, -point.b);
   }
 
-  // Cute Pingu-ish snowman face: glossy dot eyes, rosy cheeks, tiny smile, plump orange carrot, brown twigs, coal buttons.
+  // fc2e A — coal eyes, clay-orange carrot, twig arms. Scarf rendering intentionally removed.
   function drawSnowmanFace(ctx, head, below, plop) {
     ctx.save();
     const at = (x, z, dir) => {
@@ -1945,84 +1954,35 @@
     };
     const age = head.secondsAsHead - HEAD_DELAY;
     const pop = 1 - Math.exp(-7 * age) * Math.cos(14 * age);
-    const popClamped = Math.max(0, pop);
     const c = snowRadius(head);
     const look = { a: 0.6 + (head.gaze.x - 0.6) * 0.79, b: head.gaze.z * 0.79 };
     const u = head.x + look.a * c * 0.25;
     const eyeSize = Math.min(c, 6 + c * 0.45) * pop;
-    const eyeRadius = Math.max(1.4, c * 0.115 * popClamped) * (1 - smoothstep(0, 0.12, plop?.slumped ?? 0));
-    const eyeZ = head.z + c * (0.32 + 0.1 * look.b);
-
-    const cheekZ = head.z + c * (0.02 + 0.06 * look.b);
-    const cheekR = Math.max(1.5, c * 0.16 * popClamped);
-    if (cheekR > 0.4) {
-      ctx.fillStyle = BLUSH;
-      for (const side of [-1, 1]) {
-        at(u + side * c * 0.52, cheekZ, side * SNOWMAN_TIMING.d);
-        ctx.beginPath();
-        ctx.arc(u + side * c * 0.52, cheekZ, cheekR, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
+    const eyeRadius = eyeSize * 0.125 * (1 - smoothstep(0, 0.12, plop?.slumped ?? 0));
+    const eyeZ = head.z + c * (0.34 + 0.11 * look.b);
     for (const side of [-1, 1]) {
-      at(u + side * c * 0.3, eyeZ, side * SNOWMAN_TIMING.d);
-      const ex = u + side * c * 0.3;
+      at(u + side * c * 0.32, eyeZ, side * SNOWMAN_TIMING.d);
       ctx.fillStyle = COAL;
       ctx.beginPath();
-      ctx.arc(ex, eyeZ, eyeRadius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(ex - eyeRadius * 0.32, eyeZ + eyeRadius * 0.32, Math.max(0.4, eyeRadius * 0.34), 0, Math.PI * 2);
+      ctx.arc(u + side * c * 0.32, eyeZ, Math.max(1.1, eyeRadius * 0.95), 0, Math.PI * 2);
       ctx.fill();
     }
-
-    const carrotLen = Math.max(3, eyeSize * 0.95);
-    const carrotHalf = Math.max(1, eyeSize * 0.19);
-    const carrotZ = head.z + c * (0.06 + 0.1 * look.b);
+    const carrotLen = eyeSize * 0.9;
+    const carrotHalf = eyeSize * 0.16;
+    const carrotZ = head.z + c * (0.12 * look.b + 0.02);
     const carrotDir = look.a < 0 ? -1 : 1;
+    const carrotX = Math.max(0.14, Math.abs(look.a), plop?.slumped ?? 0);
     at(u, carrotZ, SNOWMAN_TIMING.a);
-    const tipX = u + carrotDir * carrotLen;
-    const tipZ = carrotZ + carrotLen * 0.04 * look.b - carrotLen * 0.02;
     ctx.fillStyle = CARROT;
     ctx.beginPath();
     ctx.moveTo(u, carrotZ + carrotHalf);
-    ctx.quadraticCurveTo(u + carrotDir * carrotLen * 0.55, carrotZ + carrotHalf * 0.9, tipX, tipZ);
-    ctx.quadraticCurveTo(u + carrotDir * carrotLen * 0.5, carrotZ - carrotHalf * 0.75, u, carrotZ - carrotHalf);
-    ctx.quadraticCurveTo(u - carrotDir * carrotHalf * 0.25, carrotZ, u, carrotZ + carrotHalf);
+    ctx.lineTo(u + carrotDir * carrotLen, carrotZ + carrotLen * 0.08 * look.b);
+    ctx.lineTo(u, carrotZ - carrotHalf);
     ctx.closePath();
     ctx.fill();
-
-    const mouthZ = head.z - c * (0.14 + 0.03 * look.b);
-    const mouthW = c * 0.24 * popClamped;
-    if (mouthW > 0.8) {
-      at(u, mouthZ, SNOWMAN_TIMING.b);
-      ctx.strokeStyle = COAL;
-      ctx.lineWidth = Math.max(1.1, c * 0.055);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(u - mouthW, mouthZ + c * 0.02);
-      ctx.quadraticCurveTo(u, mouthZ - c * 0.12 * popClamped, u + mouthW, mouthZ + c * 0.02);
-      ctx.stroke();
-    }
-
+    // scarf block skipped intentionally (no scarves on szkopul).
     const baseR = snowRadius(below);
-    const buttonR = Math.max(1.15, baseR * 0.075);
-    at(below.x, below.z, 0);
-    for (const offset of [baseR * 0.08, -baseR * 0.3]) {
-      const bz = below.z + offset;
-      ctx.fillStyle = COAL;
-      ctx.beginPath();
-      ctx.arc(below.x, bz, buttonR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.65)';
-      ctx.beginPath();
-      ctx.arc(below.x - buttonR * 0.3, bz + buttonR * 0.3, Math.max(0.35, buttonR * 0.35), 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    const armLen = (3.3 + baseR * 0.3) * pop;
+    const armLen = (4.05 + baseR * 0.37) * pop;
     const wave = Math.sin(Math.min(1, age / 1.9) * Math.PI) * (0.3 + 0.27 * Math.sin(age * 15));
     for (const side of [-1, 1]) {
       const startAngle = 0.52 + (side > 0 ? wave : 0);
@@ -2041,7 +2001,7 @@
       ctx.moveTo(...armPoint(0.65));
       ctx.lineTo(...armPoint(0.9, 0.28));
       ctx.strokeStyle = TWIG;
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 1.6;
       ctx.lineCap = 'round';
       ctx.stroke();
     }
