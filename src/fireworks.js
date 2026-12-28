@@ -1,7 +1,7 @@
 /* szkopul++ — New Year's Eve fireworks for the home page.
  * Transparent canvas over the pitch-black New Year theme: automatic rockets,
- * several burst shapes, lingering trails, cursor sparkler trail, click-to-launch
- * rockets and drag-to-burst fireworks.
+ * several burst shapes, lingering trails, click-to-launch rockets and
+ * drag-to-burst fireworks with a sparkler trail while pressing.
  * Classic script: sets globalThis.SzkopulPPFireworks = { create }.
  */
 (function () {
@@ -514,11 +514,10 @@
       pointerState.lastTime = now;
       if (pointerState.down && event.pointerId === pointerState.id) {
         pointerState.dragDist += moved;
-      }
-      if (now - pointerState.lastEmit > (pointerState.down ? 18 : 26) && (moved > 0.8 || pointerState.down)) {
-        pointerState.lastEmit = now;
-        const count = pointerState.down ? 3 : moved > 16 ? 2 : 1;
-        emitSparkler(x, y, pointerState.vx, pointerState.vy, count, pointerState.down);
+        if (now - pointerState.lastEmit > 18) {
+          pointerState.lastEmit = now;
+          emitSparkler(x, y, pointerState.vx, pointerState.vy, 3, true);
+        }
       }
     }
 
