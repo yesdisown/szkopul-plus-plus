@@ -12,8 +12,8 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 - Konkursy wirtualne
 
 <p align="center">
-  <img src="assets/home.png" alt="Odświeżona strona główna — jasny motyw" width="430">
-  <img src="assets/home-dark.png" alt="Odświeżona strona główna — ciemny motyw" width="430">
+  <img src="assets/home.png" alt="Odświeżona strona główna — jasny motyw" width="390">
+  <img src="assets/home-dark.png" alt="Odświeżona strona główna — ciemny motyw" width="390">
 </p>
 
 <p align="center">
@@ -26,8 +26,8 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 </p>
 
 <p align="center">
-  <img src="assets/mini-timer.gif" alt="Mini timer konkursu wirtualnego" width="380">
-  <img src="assets/results-modal-dark.png" alt="Wyniki konkursu wirtualnego" width="450">
+  <img src="assets/mini-timer.gif" alt="Mini timer konkursu wirtualnego" width="340">
+  <img src="assets/results-modal-dark.png" alt="Wyniki konkursu wirtualnego" width="420">
 </p>
 
 ## Instalacja
