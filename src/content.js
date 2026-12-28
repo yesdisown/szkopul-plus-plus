@@ -798,6 +798,7 @@
           </div>
         </aside>
       </div>
+      <canvas class="szkpp-snow" id="szkpp-snow" aria-hidden="true" hidden></canvas>
     </div>`;
 
   function getUsername() {
@@ -1081,6 +1082,8 @@
     container.classList.add('szkpp-home-container');
     container.dataset.szkppHome = '1';
     container.innerHTML = HOME_HTML;
+    const snowCanvas = document.getElementById('szkpp-snow');
+    const snow = snowCanvas && globalThis.SzkopulPPSnow ? globalThis.SzkopulPPSnow.create(snowCanvas) : null;
     buildHeatmap();
 
     function fitHeatmap() {
@@ -1143,6 +1146,7 @@
       if (brand) brand.hidden = !elements.logo;
       if (searchRoot) searchRoot.hidden = !elements.search;
       if (!elements.search) hideSearch();
+      if (snow) snow.setEnabled(elements.snow !== false);
       if (activity) activity.hidden = !elements.heatmap;
       if (contests) contests.hidden = !elements.contests;
       if (todo) todo.hidden = !elements.todo;

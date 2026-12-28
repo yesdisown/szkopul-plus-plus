@@ -19,6 +19,7 @@
       elements: {
         logo: true,
         search: true,
+        snow: true,
         heatmap: true,
         contests: true,
         todo: true,

@@ -113,6 +113,32 @@ footer.footer #szkopul-contact-form-open-div.szkpp-contact-in-footer #szkopul-co
   display: none !important;
 }
 
+/* Interactive snow on the home page */
+
+.szkpp-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.szkpp-snow[hidden] {
+  display: none !important;
+}
+
+html.szkpp-snow-hover,
+html.szkpp-snow-hover * {
+  cursor: grab !important;
+}
+
+html.szkpp-snow-dragging,
+html.szkpp-snow-dragging * {
+  cursor: grabbing !important;
+}
+
 .szkpp-grid.szkpp-hide-contests {
   grid-template-columns: minmax(0, 1fr) var(--side);
   grid-template-areas: "center todo";
