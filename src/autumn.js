@@ -1,6 +1,7 @@
 /* szkopul++ — interactive autumn leaves for the home page.
  * Tumbling maple, oak and birch leaves fall with the wind, settle into a thin
- * pile along the bottom edge, and can be scattered by the pointer or a click.
+ * pile along the bottom edge. Move the pointer to stir them, hold to swirl a
+ * small updraft vortex, and release to fling them away.
  * Classic script: sets globalThis.SzkopulPPAutumn = { create }.
  */
 (function () {
@@ -44,8 +45,11 @@
       vx: 0,
       vy: 0,
       inside: false,
+      down: false,
+      id: null,
       lastTime: 0,
     };
+    let vortexTimer = 0;
 
     function colorFor() {
       return pick(isDark ? PALETTE_DARK : PALETTE_LIGHT);
@@ -67,7 +71,7 @@
         color: colorFor(),
         flip: rand(0.35, 1),
         flipPhase: rand(0, TAU),
-        flipSpeed: rand(3.5, 8.5),
+        flipSpeed: rand(1.1, 2.5),
         phase: rand(0, TAU),
         swayAmp: rand(12, 36) * depth,
         swaySpeed: rand(0.0009, 0.0022),
@@ -125,7 +129,34 @@
         color: l.color,
         flip: rand(0.35, 1),
         flipPhase: rand(0, TAU),
-        flipSpeed: rand(4, 9),
+        flipSpeed: rand(1.2, 2.7),
+        phase: rand(0, TAU),
+        swayAmp: rand(10, 26),
+        swaySpeed: rand(0.001, 0.002),
+        fall: rand(24, 42),
+        alpha: rand(0.85, 0.97),
+        lifted: true,
+      });
+    }
+
+    function launchLitter(index, vx, vy) {
+      if (leaves.length >= LEAF_MAX) return;
+      const l = litter.splice(index, 1)[0];
+      if (!l) return;
+      leaves.push({
+        x: l.x,
+        y: l.y,
+        vx,
+        vy,
+        rot: l.rot,
+        vr: (Math.random() - 0.5) * 10,
+        size: l.size,
+        depth: rand(0.75, 1.05),
+        kind: l.kind,
+        color: l.color,
+        flip: rand(-1, 1),
+        flipPhase: rand(0, TAU),
+        flipSpeed: rand(1.2, 2.7),
         phase: rand(0, TAU),
         swayAmp: rand(10, 26),
         swaySpeed: rand(0.001, 0.002),
@@ -290,7 +321,32 @@
       for (const l of litter) {
         l.rot += Math.sin(t * 0.7 + l.swayPhase) * 0.002;
       }
-      if (pointer.inside) {
+      if (pointer.down) {
+        vortexTimer -= dt;
+        if (vortexTimer <= 0) {
+          vortexTimer = 0.038;
+          let best = -1;
+          let bestDist = Infinity;
+          for (let i = 0; i < litter.length; i++) {
+            const dx = litter[i].x - pointer.x;
+            const dy = litter[i].y - pointer.y;
+            const d = Math.hypot(dx, dy);
+            if (d < 310 && d < bestDist) {
+              best = i;
+              bestDist = d;
+            }
+          }
+          if (best >= 0) {
+            const l = litter[best];
+            const dx = l.x - pointer.x;
+            const dy = l.y - pointer.y;
+            const d = Math.max(1, Math.hypot(dx, dy));
+            const f = 1 - d / 310;
+            launchLitter(best, (-dy / d) * 240 * (0.6 + f), (dx / d) * 190 * (0.6 + f) - rand(110, 220) * f);
+          }
+        }
+      }
+      if (pointer.inside && !pointer.down) {
         const speed = Math.hypot(pointer.vx, pointer.vy);
         if (speed > 260 && pointer.y > vh - 150 && time - lastLitterKick > 95) {
           let best = -1;
@@ -323,13 +379,33 @@
           const dx = leaf.x - pointer.x;
           const dy = leaf.y - pointer.y;
           const dist = Math.hypot(dx, dy);
-          if (dist < 145 && dist > 0.01) {
-            const f = Math.pow(1 - dist / 145, 2);
-            const speed = clamp(Math.hypot(pointer.vx, pointer.vy), 0, 1300);
-            const push = (70 + speed * 0.16) * f * dt;
-            leaf.vx += (dx / dist) * push + pointer.vx * 0.04 * f * dt;
-            leaf.vy += (dy / dist) * push * 0.7 + pointer.vy * 0.025 * f * dt;
-            leaf.vr += (dx >= 0 ? 1 : -1) * f * 4 * dt;
+          if (dist < 220 && dist > 0.01) {
+            const f = Math.pow(1 - dist / 220, 1.5);
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const speed = clamp(Math.hypot(pointer.vx, pointer.vy), 0, 1500);
+            const push = (125 + speed * 0.26) * f;
+            const swirlDir = pointer.vx * ny - pointer.vy * nx >= 0 ? 1 : -1;
+            leaf.vx += (nx * push + pointer.vx * 0.15 + -ny * swirlDir * (55 + speed * 0.05)) * f * dt;
+            leaf.vy += (ny * push * 0.55 + pointer.vy * 0.1 + nx * swirlDir * (55 + speed * 0.05)) * f * dt;
+            leaf.vr += swirlDir * f * 5 * dt;
+          }
+        }
+        if (pointer.down) {
+          const dx = leaf.x - pointer.x;
+          const dy = leaf.y - pointer.y;
+          const dist = Math.hypot(dx, dy);
+          const reach = 315;
+          if (dist < reach && dist > 0.01) {
+            const f = Math.pow(1 - dist / reach, 1.0);
+            const nx = dx / dist;
+            const ny = dy / dist;
+            // Clockwise swirl with a gentle inward pull and updraft.
+            leaf.vx += (-ny * 720 * f + nx * 150 * f) * dt;
+            leaf.vy += (nx * 720 * f + ny * 150 * f - 220 * f) * dt;
+            leaf.vr += 8 * f * dt;
+            leaf.vx = clamp(leaf.vx, -880, 880);
+            leaf.vy = clamp(leaf.vy, -620, 480);
           }
         }
 
@@ -338,7 +414,8 @@
         leaf.vy *= damp;
         leaf.rot += (leaf.vr + wind * 0.012 + Math.sin(time * 0.0016 + leaf.phase) * 0.55) * dt;
         leaf.flipPhase += leaf.flipSpeed * dt;
-        leaf.flip = 0.28 + 0.72 * Math.abs(Math.cos(leaf.flipPhase));
+        leaf.flip = Math.cos(leaf.flipPhase);
+        if (Math.abs(leaf.flip) < 0.14) leaf.flip = leaf.flip < 0 ? -0.14 : 0.14;
 
         if (leaf.x < -40) leaf.x = vw + 30;
         else if (leaf.x > vw + 40) leaf.x = -30;
@@ -418,6 +495,24 @@
       updateLeaves(dt, now);
       drawLitter(now);
       drawLeaves(now);
+      if (pointer.down) drawVortex(now);
+    }
+
+    function drawVortex(time) {
+      ctx.save();
+      ctx.translate(pointer.x, pointer.y);
+      ctx.rotate(time * 0.006);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 4; i++) {
+        ctx.strokeStyle = isDark
+          ? `rgba(255, 198, 132, ${0.38 - i * 0.065})`
+          : `rgba(176, 82, 24, ${0.3 - i * 0.052})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 30 + i * 24, i * 1.75, i * 1.75 + 1.35);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     function onPointerMove(event) {
@@ -440,6 +535,8 @@
 
     function onPointerLeave() {
       pointer.inside = false;
+      pointer.down = false;
+      pointer.id = null;
       pointer.vx = 0;
       pointer.vy = 0;
     }
@@ -449,7 +546,28 @@
       const x = event.clientX;
       const y = event.clientY;
       if (x < 0 || y < 0 || x > vw || y > vh) return;
-      scatterAt(x, y, 260, 390);
+      pointer.down = true;
+      pointer.id = event.pointerId;
+      pointer.x = x;
+      pointer.y = y;
+      pointer.inside = true;
+      vortexTimer = 0;
+      scatterAt(x, y, 230, 290);
+    }
+
+    function onPointerUp(event) {
+      if (!pointer.down) return;
+      if (event && event.pointerId !== undefined && pointer.id !== null && event.pointerId !== pointer.id) return;
+      const x = clamp(event && typeof event.clientX === 'number' ? event.clientX : pointer.x, 0, vw);
+      const y = clamp(event && typeof event.clientY === 'number' ? event.clientY : pointer.y, 0, vh);
+      pointer.down = false;
+      pointer.id = null;
+      scatterAt(x, y, 320, 470);
+    }
+
+    function onPointerCancel() {
+      pointer.down = false;
+      pointer.id = null;
     }
 
     function onVisibilityChange() {
@@ -460,6 +578,8 @@
     function addListeners() {
       window.addEventListener('pointermove', onPointerMove, { passive: true });
       window.addEventListener('pointerdown', onPointerDown, { passive: true });
+      window.addEventListener('pointerup', onPointerUp, { passive: true });
+      window.addEventListener('pointercancel', onPointerCancel, { passive: true });
       document.addEventListener('pointerleave', onPointerLeave);
       document.addEventListener('visibilitychange', onVisibilityChange);
     }
@@ -467,6 +587,8 @@
     function removeListeners() {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
       document.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     }
@@ -475,9 +597,12 @@
       leaves = [];
       litter = [];
       pointer.inside = false;
+      pointer.down = false;
+      pointer.id = null;
       pointer.vx = 0;
       pointer.vy = 0;
       pointer.lastTime = 0;
+      vortexTimer = 0;
       lastLitterKick = 0;
       hiddenPaused = false;
     }
