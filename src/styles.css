@@ -980,7 +980,7 @@ html.szkpp-hide-initial-results .table tr[id] td > a > span.badge[class*="text-b
 }
 
 html.szkpp-hide-initial-results .table tr[id] td > a > span.badge[class*="text-bg-"]::after {
-  content: '???';
+  content: 'Wstępne sprawdzanie: ???';
   display: inline-block;
   color: #fff;
   font-size: 0.75rem;
@@ -1002,7 +1002,7 @@ html.szkpp-hide-initial-results #submission-status-table td.submission {
 
 html.szkpp-hide-initial-results table.submission:not(.table-report) td[id$="-status"]::after,
 html.szkpp-hide-initial-results #submission-status-table td.submission::after {
-  content: '???';
+  content: 'Wstępne sprawdzanie: ???';
   display: inline-block;
   color: var(--szkpp-result-fg, #212529);
   font-size: 0.875rem;
