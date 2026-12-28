@@ -1183,7 +1183,7 @@ tr:focus-within .szkpp-virtual-toggle,
   right: 16px;
   bottom: 16px;
   z-index: 1500;
-  width: 300px;
+  width: 340px;
   max-width: calc(100vw - 32px);
   max-height: min(75vh, 600px);
   overflow: hidden;
@@ -1194,8 +1194,19 @@ tr:focus-within .szkpp-virtual-toggle,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+.szkpp-vw-head > .fw-semibold {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.szkpp-vw-head > div {
+  flex: none;
 }
 
 .szkpp-vwidget .szkpp-vw-body {
@@ -1209,8 +1220,9 @@ tr:focus-within .szkpp-virtual-toggle,
 }
 
 .szkpp-vw-timer {
-  font-size: 14px;
+  font-size: 22px;
   font-weight: 400;
+  line-height: 1.2;
 }
 
 .szkpp-vresults-x {
