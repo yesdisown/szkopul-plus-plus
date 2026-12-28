@@ -1,6 +1,7 @@
 /* szkopul++ — New Year's Eve fireworks for the home page.
- * Pitch-black night sky rendered behind the home content, with automatic
- * rockets, several burst shapes, lingering trails and click-to-launch.
+ * Transparent canvas over the pitch-black New Year theme: automatic rockets,
+ * several burst shapes, lingering trails, cursor sparkler trail, click-to-launch
+ * rockets and drag-to-burst fireworks.
  * Classic script: sets globalThis.SzkopulPPFireworks = { create }.
  */
 (function () {
@@ -67,12 +68,11 @@
       canvas.height = Math.max(1, Math.round(vh * dpr));
     }
 
-    function paintNight() {
+    function clearCanvas() {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
     }
 
     function spawnParticle(x, y, vx, vy, color, life, size, gravity, drag, kind) {
@@ -197,13 +197,13 @@
       }
     }
 
-    function launchRocket(originX, targetY) {
+    function launchRocket(originX, targetY, flightTime) {
       const x = clamp(originX === undefined ? rand(vw * 0.1, vw * 0.9) : originX, 18, vw - 18);
       const floor = vh + 8;
-      const ty = clamp(targetY === undefined ? rand(vh * 0.14, vh * 0.48) : targetY, 48, vh * 0.64);
+      const ty = clamp(targetY === undefined ? rand(vh * 0.14, vh * 0.48) : targetY, 48, vh - 60);
       const gravity = 560;
-      const rise = Math.max(60, floor - ty);
-      const vy = -Math.sqrt(2 * gravity * rise);
+      const flight = flightTime || rand(1.0, 1.38);
+      const vy = (ty - floor - 0.5 * gravity * flight * flight) / flight;
       rockets.push({
         x,
         y: floor,
@@ -212,6 +212,8 @@
         vx: rand(-24, 24),
         vy,
         gravity,
+        flight,
+        age: 0,
         targetY: ty,
         color: pick(PALETTE),
         type: pick(['peony', 'peony', 'ring', 'willow', 'chrysanthemum']),
@@ -251,12 +253,13 @@
         r.vy += r.gravity * dt;
         r.x += r.vx * dt;
         r.y += r.vy * dt;
+        r.age += dt;
         r.trail += dt;
         while (r.trail >= 0.016) {
           r.trail -= 0.016;
           spawnRocketSpark(r);
         }
-        if (r.vy >= -26 || r.y <= r.targetY) {
+        if (r.age >= r.flight) {
           burstAt(r.x, r.y, r.color, r.type);
           rockets.splice(i, 1);
         }
@@ -318,13 +321,20 @@
         if (alpha <= 0.015) continue;
         const { x, y, px, py } = p;
         const width = p.size * (0.72 + (1 - t) * 0.82);
-        if (p.kind === 'spark') {
-          ctx.strokeStyle = rgba(p.color, alpha * 0.9);
+        if (p.kind === 'spark' || p.kind === 'sparkler') {
+          if (p.kind === 'sparkler') alpha *= 0.82 + 0.18 * Math.sin(p.life * 46 + p.flicker);
+          ctx.strokeStyle = rgba(p.color, alpha * 0.95);
           ctx.lineWidth = width;
           ctx.beginPath();
           ctx.moveTo(px, py);
           ctx.lineTo(x, y);
           ctx.stroke();
+          if (p.kind === 'sparkler' && t < 0.6) {
+            ctx.fillStyle = rgba([255, 252, 235], alpha * 0.7);
+            ctx.beginPath();
+            ctx.arc(x, y, width * 0.45, 0, TAU);
+            ctx.fill();
+          }
           continue;
         }
         const dx = x - px;
@@ -366,6 +376,56 @@
       }
     }
 
+    const warmSparks = [
+      [255, 238, 184],
+      [255, 204, 112],
+      [255, 250, 232],
+      [255, 172, 86],
+    ];
+
+    const pointerState = {
+      x: 0,
+      y: 0,
+      lastX: 0,
+      lastY: 0,
+      lastTime: 0,
+      vx: 0,
+      vy: 0,
+      down: false,
+      id: null,
+      startX: 0,
+      startY: 0,
+      dragDist: 0,
+      lastEmit: 0,
+    };
+
+    function emitSparkler(x, y, vx, vy, count, colored) {
+      for (let i = 0; i < count; i++) {
+        if (particles.length >= MAX_PARTICLES) return;
+        const c = colored ? jitterColor(pick(PALETTE), 26) : pick(warmSparks);
+        const a = Math.random() * TAU;
+        const sp = rand(8, colored ? 86 : 48);
+        const spawnX = x + rand(-2.5, 2.5);
+        const spawnY = y + rand(-2.5, 2.5);
+        particles.push({
+          x: spawnX,
+          y: spawnY,
+          px: spawnX,
+          py: spawnY,
+          vx: -vx * rand(0.04, 0.13) + Math.cos(a) * sp,
+          vy: -vy * rand(0.04, 0.13) + Math.sin(a) * sp - rand(4, 26),
+          color: c,
+          life: 0,
+          maxLife: rand(0.26, 0.62),
+          size: rand(0.85, 1.55),
+          gravity: 48,
+          drag: 2.2,
+          kind: 'sparkler',
+          flicker: Math.random() * TAU,
+        });
+      }
+    }
+
     function frame(now) {
       if (!active) return;
       rafId = requestAnimationFrame(frame);
@@ -381,13 +441,19 @@
 
       if (window.innerWidth !== vw || window.innerHeight !== vh) {
         resizeCanvas();
-        paintNight();
+        clearCanvas();
       }
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
       ctx.fillRect(0, 0, vw, vh);
+
+      // Holding the pointer down keeps a sparkler burning at the cursor.
+      if (pointerState.down && now - pointerState.lastEmit > 34) {
+        pointerState.lastEmit = now;
+        emitSparkler(pointerState.x, pointerState.y, 0, 0, 2, true);
+      }
 
       if (elapsed >= nextLaunch) {
         launchRocket();
@@ -410,8 +476,86 @@
       const x = event.clientX;
       const y = event.clientY;
       if (x < 0 || y < 0 || x > vw || y > vh) return;
-      const targetY = y < vh * 0.66 ? y : rand(vh * 0.16, vh * 0.44);
-      launchRocket(x, targetY);
+      const now = performance.now();
+      pointerState.down = true;
+      pointerState.id = event.pointerId;
+      pointerState.startX = x;
+      pointerState.startY = y;
+      pointerState.x = x;
+      pointerState.y = y;
+      pointerState.vx = 0;
+      pointerState.vy = 0;
+      pointerState.dragDist = 0;
+      pointerState.lastEmit = now;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * TAU + rand(-0.2, 0.2);
+        const sp = rand(28, 70);
+        emitSparkler(x, y, -Math.cos(a) * sp * 0.25, -Math.sin(a) * sp * 0.25, 1, true);
+      }
+    }
+
+    function onPointerMove(event) {
+      const now = performance.now();
+      const x = event.clientX;
+      const y = event.clientY;
+      const moved = Math.hypot(x - pointerState.lastX, y - pointerState.lastY);
+      if (pointerState.lastTime > 0) {
+        const pdt = Math.max(8, now - pointerState.lastTime) / 1000;
+        pointerState.vx = clamp((x - pointerState.lastX) / pdt, -1700, 1700);
+        pointerState.vy = clamp((y - pointerState.lastY) / pdt, -1700, 1700);
+      } else {
+        pointerState.vx = 0;
+        pointerState.vy = 0;
+      }
+      pointerState.x = x;
+      pointerState.y = y;
+      pointerState.lastX = x;
+      pointerState.lastY = y;
+      pointerState.lastTime = now;
+      if (pointerState.down && event.pointerId === pointerState.id) {
+        pointerState.dragDist += moved;
+      }
+      if (now - pointerState.lastEmit > (pointerState.down ? 18 : 26) && (moved > 0.8 || pointerState.down)) {
+        pointerState.lastEmit = now;
+        const count = pointerState.down ? 3 : moved > 16 ? 2 : 1;
+        emitSparkler(x, y, pointerState.vx, pointerState.vy, count, pointerState.down);
+      }
+    }
+
+    function finishPointer(event) {
+      if (!pointerState.down) return;
+      if (event && event.pointerId !== undefined && pointerState.id !== null && event.pointerId !== pointerState.id) return;
+      const wasDrag = pointerState.dragDist > 34;
+      const x = clamp(event && typeof event.clientX === 'number' ? event.clientX : pointerState.x, 18, vw - 18);
+      const y = clamp(event && typeof event.clientY === 'number' ? event.clientY : pointerState.y, 26, vh - 26);
+      pointerState.down = false;
+      pointerState.id = null;
+      if (wasDrag) {
+        const color = pick(PALETTE);
+        const type = pick(['peony', 'ring', 'willow', 'chrysanthemum']);
+        burstAt(x, y, color, type);
+        if (pointerState.dragDist > 130) {
+          addFlash(x, y, jitterColor(color, 30), 105);
+          for (let i = 0; i < 14; i++) {
+            const a = Math.random() * TAU;
+            const sp = rand(70, 160);
+            spawnParticle(x, y, Math.cos(a) * sp, Math.sin(a) * sp, pick(warmSparks), rand(0.5, 1.0), rand(1.1, 1.9), 70, 1.6, 'peony');
+          }
+        }
+      } else {
+        launchRocket(x, y, 0.62);
+      }
+    }
+
+    function onPointerUp(event) {
+      finishPointer(event);
+    }
+
+    function onPointerCancel(event) {
+      if (!pointerState.down) return;
+      if (event && event.pointerId !== undefined && pointerState.id !== null && event.pointerId !== pointerState.id) return;
+      pointerState.down = false;
+      pointerState.id = null;
     }
 
     function onVisibilityChange() {
@@ -421,11 +565,17 @@
 
     function addListeners() {
       window.addEventListener('pointerdown', onPointerDown, { passive: true });
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+      window.addEventListener('pointerup', onPointerUp, { passive: true });
+      window.addEventListener('pointercancel', onPointerCancel, { passive: true });
       document.addEventListener('visibilitychange', onVisibilityChange);
     }
 
     function removeListeners() {
       window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     }
 
@@ -436,6 +586,12 @@
       elapsed = 0;
       nextLaunch = 0;
       hiddenPaused = false;
+      pointerState.down = false;
+      pointerState.id = null;
+      pointerState.lastTime = 0;
+      pointerState.dragDist = 0;
+      pointerState.vx = 0;
+      pointerState.vy = 0;
     }
 
     function start() {
@@ -443,7 +599,7 @@
       canvas.hidden = false;
       hiddenPaused = document.hidden;
       resizeCanvas();
-      paintNight();
+      clearCanvas();
       resetState();
       addListeners();
       const openingColor = pick(PALETTE);
