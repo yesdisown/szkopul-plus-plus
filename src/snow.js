@@ -24,7 +24,7 @@
   const ENABLE_GROUND_PILE = false;
   // Claude starts with a bare prompt and fills the drift in (`buildUp`, tau = 38 s).
   // A non-zero fill keeps the snow cap immediately visible & grabbable on page load.
-  const INITIAL_SNOW_FILL = 0.8;
+  const INITIAL_SNOW_FILL = 0.95;
 
   const SNOWMAN_TIMING = { a: 0.55, b: -0.35, c: 1.35, d: 0.7 }; // S in fc2e
 
@@ -387,7 +387,7 @@
       this.width = Math.max(0, Math.floor(width) - 6 + 1);
       const edge = Float64Array.from({ length: this.width }, (_, i) => Math.min(i, this.width - 1 - i));
       this.floor = edge.map((e) => 1 - radius + Math.sqrt(Math.max(0, radius * radius - Math.max(0, radius - 3 - e) ** 2)));
-      this.fullDepth = edge.map((e, i) => 10 * (0.72 + (0.16 * Math.sin(i / 31) + 0.09 * Math.sin(i / 13 + 2) + 0.03 * Math.sin(i / 5.3))) * taper(e, 26));
+      this.fullDepth = edge.map((e, i) => 16 * (0.72 + (0.16 * Math.sin(i / 31) + 0.09 * Math.sin(i / 13 + 2) + 0.03 * Math.sin(i / 5.3))) * taper(e, 26));
       this.depth = this.fullDepth.map((e) => e * fill);
       this.mass = this.depth.slice();
       this.loose = new Float64Array(this.width);
@@ -2291,6 +2291,24 @@
       sheet.globalCompositeOperation = 'source-atop';
       sheet.drawImage(shadow.canvas, -30, -30, w, h);
       strokeOutline(sheet, compiled.look);
+
+      // Bare columns (cleared snow) must not keep the thin outline/skirt strip.
+      let runStart = -1;
+      const erase = (from, to) => {
+        sheet.save();
+        sheet.globalCompositeOperation = 'destination-out';
+        sheet.fillStyle = '#000';
+        sheet.fillRect(from - 1, -30, to - from + 3, h + 60);
+        sheet.restore();
+      };
+      for (let i = 0; i <= depths.length; i++) {
+        const bare = i < depths.length && depths[i] <= 0.01;
+        if (bare && runStart < 0) runStart = i;
+        else if (!bare && runStart >= 0) {
+          erase(runStart, i);
+          runStart = -1;
+        }
+      }
     }
   }
 
@@ -2387,13 +2405,13 @@
     }
 
     function seedFlakes() {
-      const count = clamp(Math.round((vw * vh) / 3000), 120, 420);
+      const count = clamp(Math.round((vw * vh) / 3600), 130, 380);
       flakes = [];
       for (let i = 0; i < count; i++) flakes.push(makeFlake(true, vw, vh));
     }
 
     function ensureFlakes() {
-      const count = clamp(Math.round((vw * vh) / 3000), 120, 420);
+      const count = clamp(Math.round((vw * vh) / 3600), 130, 380);
       while (flakes.length < count) flakes.push(makeFlake(true, vw, vh));
       if (flakes.length > count) flakes.length = count;
     }
