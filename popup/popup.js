@@ -79,9 +79,12 @@
     resultsTaskResults.checked = settings.results.showTaskResults;
     resultsSubmissionResults.checked = settings.results.showSubmissionResults;
     resultsInitialResults.checked = settings.results.showInitialResults;
+    const snowOffSeason = !SPP.isSnowSeason();
     for (const input of elementInputs) {
       const key = input.dataset.homeElement;
-      input.checked = settings.home.elements[key] !== false;
+      const disabled = key === 'snow' && snowOffSeason;
+      input.disabled = disabled;
+      input.checked = disabled ? false : settings.home.elements[key] !== false;
     }
   }
 

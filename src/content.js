@@ -1084,6 +1084,10 @@
     container.innerHTML = HOME_HTML;
     const snowCanvas = document.getElementById('szkpp-snow');
     const snow = snowCanvas && globalThis.SzkopulPPSnow ? globalThis.SzkopulPPSnow.create(snowCanvas) : null;
+    let homeElements = (initialSettings && initialSettings.home && initialSettings.home.elements) || SPP.normalizeSettings(initialSettings).home.elements;
+    window.setInterval(() => {
+      if (snow && !document.hidden) snow.setEnabled(homeElements.snow !== false && SPP.isSnowSeason());
+    }, 60 * 1000);
     buildHeatmap();
 
     function fitHeatmap() {
@@ -1135,6 +1139,7 @@
     }
 
     function applyHomeSettings(elements) {
+      homeElements = elements;
       const brand = document.querySelector('.szkpp-brand');
       const activity = document.querySelector('.szkpp-activity');
       const contests = document.querySelector('.szkpp-contests');
@@ -1146,7 +1151,7 @@
       if (brand) brand.hidden = !elements.logo;
       if (searchRoot) searchRoot.hidden = !elements.search;
       if (!elements.search) hideSearch();
-      if (snow) snow.setEnabled(elements.snow !== false);
+      if (snow) snow.setEnabled(elements.snow !== false && SPP.isSnowSeason());
       if (activity) activity.hidden = !elements.heatmap;
       if (contests) contests.hidden = !elements.contests;
       if (todo) todo.hidden = !elements.todo;

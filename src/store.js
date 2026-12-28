@@ -73,6 +73,11 @@
     }
   }
 
+  function isSnowSeason(date) {
+    const month = (date || new Date()).getMonth();
+    return month === 11 || month === 0;
+  }
+
   function isInvalidatedError(err) {
     const text = String((err && (err.message || err)) || '');
     return /Extension context invalidated|Extension context is invalid|message port closed|Could not establish connection/i.test(
@@ -139,6 +144,7 @@
     normalizeSettings,
     isContextValid,
     isInvalidatedError,
+    isSnowSeason,
     DEFAULT_SETTINGS,
     KEYS,
   };
