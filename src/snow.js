@@ -2302,6 +2302,138 @@
      create(canvas)
      ===================================================================== */
 
+  /* =====================================================================
+     Native szkopul++ snow rendering (clean white style, not Claude's look)
+     ===================================================================== */
+
+  function drawNativeCap(ctx, depths) {
+    const n = depths.length;
+    if (!n) return;
+    const baseZ = -2;
+    const stride = Math.max(1, Math.floor(n / 160));
+    const points = [];
+    for (let i = 0; i < n; i += stride) points.push([i, Math.max(0, depths[i])]);
+    if ((n - 1) % stride !== 0) points.push([n - 1, Math.max(0, depths[n - 1])]);
+    let maxH = 1;
+    for (const p of points) if (p[1] > maxH) maxH = p[1];
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, baseZ);
+    ctx.lineTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length - 1; i++) {
+      const xc = (points[i][0] + points[i + 1][0]) / 2;
+      const yc = (points[i][1] + points[i + 1][1]) / 2;
+      ctx.quadraticCurveTo(points[i][0], points[i][1], xc, yc);
+    }
+    const last = points[points.length - 1];
+    ctx.quadraticCurveTo(last[0], last[1], n - 1, last[1]);
+    ctx.lineTo(n - 1, baseZ);
+    ctx.closePath();
+
+    const grad = ctx.createLinearGradient(0, baseZ, 0, maxH);
+    grad.addColorStop(0, '#f2f2f2');
+    grad.addColorStop(0.45, '#ffffff');
+    grad.addColorStop(1, '#ffffff');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(120,120,120,0.42)';
+    ctx.stroke();
+
+    ctx.clip();
+    ctx.fillStyle = 'rgba(120,120,120,0.12)';
+    for (let i = 2; i < n - 2; i += 9) {
+      const h = depths[i];
+      if (h < 3) continue;
+      const seed = Math.sin(i * 12.9898 + 4.1) * 43758.5453;
+      const fy = seed - Math.floor(seed);
+      ctx.beginPath();
+      ctx.arc(i + (fy - 0.5) * 2, h * (0.15 + 0.7 * fy), 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawNativeFace(ctx, head, below) {
+    const age = head.secondsAsHead - HEAD_DELAY;
+    const scale = clamp(1 - Math.exp(-7 * age) * Math.cos(14 * age), 0, 1.12);
+    if (scale <= 0.02) return;
+    const r = snowRadius(head);
+    const gazex = head.gaze?.x ?? 0;
+    const gazez = head.gaze?.z ?? 0;
+    const fx = head.x + gazex * r * 0.12;
+    const fz = head.z + gazez * r * 0.1;
+
+    ctx.fillStyle = '#262626';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(fx + side * r * 0.27 * scale, fz + r * 0.12 * scale, Math.max(1.1, r * 0.09 * scale), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const dir = gazex < -0.05 ? -1 : 1;
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(fx + dir * r * 0.05 * scale, fz + r * 0.13 * scale);
+    ctx.lineTo(fx + dir * r * 0.66 * scale, fz + r * 0.02 * scale);
+    ctx.lineTo(fx + dir * r * 0.08 * scale, fz - r * 0.1 * scale);
+    ctx.closePath();
+    ctx.fill();
+
+    const br = snowRadius(below);
+    const armLen = br * 1.05 * scale;
+    if (armLen > 0.5) {
+      ctx.save();
+      ctx.strokeStyle = '#6b4226';
+      ctx.lineWidth = Math.max(1.3, br * 0.08);
+      ctx.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        const ax = below.x + side * br * 0.8;
+        const az = below.z + br * 0.08;
+        ctx.beginPath();
+        ctx.moveTo(ax, az);
+        ctx.quadraticCurveTo(ax + side * armLen * 0.55, az + armLen * 0.1, ax + side * armLen, az + armLen * 0.38);
+        ctx.moveTo(ax + side * armLen * 0.5, az + armLen * 0.15);
+        ctx.lineTo(ax + side * armLen * 0.64, az + armLen * 0.5);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawNativeBalls(ctx, hand) {
+    const balls = hand.balls.all.filter((b) => b.mass > 0).sort((a, b) => a.z - b.z);
+    for (const ball of balls) {
+      const r = snowRadius(ball);
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.z, r, 0, Math.PI * 2);
+      const grad = ctx.createRadialGradient(ball.x - r * 0.32, ball.z + r * 0.34, r * 0.1, ball.x, ball.z, r);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.68, '#ffffff');
+      grad.addColorStop(1, '#ededed');
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = 'rgba(120,120,120,0.38)';
+      ctx.stroke();
+      if (ball.on && ball.secondsAsHead > HEAD_DELAY) drawNativeFace(ctx, ball, ball.on);
+    }
+  }
+
+  function drawNativeCrumbs(ctx, drift) {
+    for (const crumb of drift.crumbs) {
+      const radius = Math.max(0.8, crumb.size * 0.55);
+      ctx.beginPath();
+      ctx.arc(crumb.x, crumb.z, radius, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 0.7;
+      ctx.strokeStyle = 'rgba(120,120,120,0.35)';
+      ctx.stroke();
+    }
+  }
+
   function create(canvas) {
     const ctx = canvasContext(canvas);
     const reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -2668,9 +2800,6 @@
       hand.balls.barRect = { width: bar.width, height: bar.height };
 
       if (bounced) {
-        const d = depths || combineDepths(hand, env.onBox.depth);
-        clumps.shed(-1, d);
-        clumps.shed(1, d);
         hand.balls.wobbleHeads(-1);
       }
 
@@ -2696,38 +2825,16 @@
       // Hand + balls + bank + drift
       hand.step(dt);
       depths = combineDepths(hand, env.onBox.depth);
-      clumps.step(dt, drift.floor, depths);
-      wisps.step(depths, dt, elapsed);
 
-      // Snow world draw
+      // Snow world draw (our own clean white look; no wisps/smoke, no Claude plop silhouette)
       ctx.save();
       ctx.translate(anchorLeft, anchorTop);
       ctx.scale(1, -1);
-      drawCrumbs(ctx, LOOK, drift);
-      clumps.draw(ctx, LOOK);
       ctx.scale(1, bounce.heightScale());
-      drawSnowScene(ctx, compiled, hand);
-      ctx.save();
-      ctx.beginPath();
-      // Clip the cap's draped skirt so it only laps 2 px over the input's top border
-      // (our canvas is a fixed overlay above the page, unlike Claude's inline layer).
-      ctx.rect(-3, -2, bar.width, capClipTop + 2);
-      ctx.clip();
-      pileRenderer.draw(ctx, compiled, depths, { boxFloor: drift.floor });
+      drawNativeBalls(ctx, hand);
+      drawNativeCap(ctx, depths);
+      drawNativeCrumbs(ctx, drift);
       ctx.restore();
-      wisps.draw(ctx, LOOK.wisp, 1);
-      ctx.restore();
-
-      // Grains live in viewport coordinates (screen space)
-      drawGrains(ctx, LOOK, env.grains);
-
-      if (ENABLE_GROUND_PILE) {
-        ctx.save();
-        ctx.translate(-1, vh);
-        ctx.scale(1, -1);
-        groundRenderer.draw(ctx, compiled, env.ground.depth, { pageHeight: Math.min(vw, vh) });
-        ctx.restore();
-      }
 
       // Hover cursor
       const overBall = hand.isOverBall();
