@@ -70,13 +70,16 @@
   const heatCells = new Map();
   const FULL_REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
   const ACTIVITY_VERSION = 4;
-  const SOLVE_STATS_TTL_MS = 24 * 60 * 60 * 1000;
   const SOLVE_STATS_MAX_CONTESTS = 40;
+  const SOLVE_STATS_AUTO_REFRESH_MS = 5000;
   const MAX_RANKING_PAGES = 60;
   const RANKING_CONCURRENCY = 4;
   let activity = { user: '', submissions: {}, complete: false, fullRefreshAt: 0, loaded: false };
   let activitySyncing = false;
   let renderTodoHook = null;
+  let solveCountsBound = false;
+  let solveCountsInFlight = null;
+  let solveCountsLastSuccess = 0;
 
   SPP.onChange((name, value) => {
     if (name !== 'settings') return;
@@ -2084,7 +2087,6 @@
     const cache = await readSolveStatsCache();
     const entry = cache[contestId];
     if (!entry || typeof entry !== 'object') return null;
-    if (typeof entry.fetchedAt !== 'number' || Date.now() - entry.fetchedAt > SOLVE_STATS_TTL_MS) return null;
     if (!entry.stats || typeof entry.stats !== 'object') return null;
     return entry;
   }
@@ -2102,13 +2104,113 @@
     await SPP.write('contestStats', cache);
   }
 
+  function applySolveCounts(table, headerRow, taskRows, entry) {
+    if (!entry || !entry.stats) return;
+    let header = headerRow.querySelector('th.szkpp-solve-count');
+    const headerCells = Array.from(headerRow.querySelectorAll('th'));
+    const lastHeader = headerCells[headerCells.length - 1];
+    const insertBeforeLast = !!lastHeader && !clean(lastHeader.textContent);
+    if (!header) {
+      header = document.createElement('th');
+      header.className = 'text-end szkpp-solve-count';
+      header.textContent = 'Rozwiązane';
+      if (insertBeforeLast) headerRow.insertBefore(header, lastHeader);
+      else headerRow.appendChild(header);
+
+      for (const row of table.querySelectorAll('tbody tr')) {
+        const cell = row.children.length === 1 ? row.children[0] : null;
+        if (
+          (row.classList.contains('problemlist-subheader') || (cell && cell.hasAttribute('colspan'))) &&
+          cell &&
+          cell.hasAttribute('colspan')
+        ) {
+          const span = Number.parseInt(cell.getAttribute('colspan'), 10);
+          if (Number.isFinite(span)) cell.setAttribute('colspan', String(span + 1));
+        }
+      }
+    }
+    const stamp = entry.fetchedAt ? new Date(entry.fetchedAt).toLocaleTimeString('pl-PL') : '';
+    header.title =
+      'Ilu uczestników rankingu zdobyło komplet punktów / ilu ma jakikolwiek wynik' +
+      (stamp ? ' · dane z ' + stamp : '');
+
+    for (const { row, shortName } of taskRows) {
+      let cell = row.querySelector('td.szkpp-solve-count');
+      if (!cell) {
+        cell = document.createElement('td');
+        cell.className = 'text-end szkpp-solve-count';
+        const lastCell = row.lastElementChild;
+        if (insertBeforeLast && lastCell) row.insertBefore(cell, lastCell);
+        else row.appendChild(cell);
+      }
+      const stat = entry.stats[shortName];
+      if (!stat || stat.attempted === 0) {
+        cell.textContent = '–';
+        cell.title = 'Brak tego zadania w rankingu.' + (stamp ? ' · dane z ' + stamp : '');
+      } else {
+        cell.textContent = stat.solved + ' / ' + stat.attempted + (entry.partial ? '+' : '');
+        cell.title =
+          stat.solved +
+          ' z kompletem punktów, ' +
+          stat.attempted +
+          ' z jakimkolwiek wynikiem w rankingu' +
+          (entry.partial ? ' (dane częściowe — ranking był za długi, żeby wczytać go w całości)' : '') +
+          (stamp ? ' · dane z ' + stamp : '');
+      }
+    }
+  }
+
+  function bindSolveCountsAutoRefresh() {
+    if (solveCountsBound) return;
+    solveCountsBound = true;
+    const refreshIfStale = () => {
+      if (document.hidden || !getContestProblemsId()) return;
+      if (solveCountsInFlight) return;
+      if (Date.now() - solveCountsLastSuccess < SOLVE_STATS_AUTO_REFRESH_MS) return;
+      injectSolveCounts().catch((err) => {
+        if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] solve counts failed', err);
+      });
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refreshIfStale();
+    });
+    window.addEventListener('pageshow', refreshIfStale);
+  }
+
+  function refreshSolveCounts(contestId, table, headerRow, taskRows) {
+    if (solveCountsInFlight && solveCountsInFlight.contestId === contestId) {
+      return solveCountsInFlight.promise;
+    }
+    const record = { contestId, promise: null };
+    record.promise = (async () => {
+      try {
+        const shortNames = [];
+        for (const { shortName } of taskRows) {
+          if (!shortNames.includes(shortName)) shortNames.push(shortName);
+        }
+        const entry = await fetchContestStats(contestId, shortNames);
+        if (!entry) return;
+        await writeCachedContestStats(contestId, entry);
+        if (!SPP.isContextValid() || !table.isConnected) return;
+        solveCountsLastSuccess = Date.now();
+        applySolveCounts(table, headerRow, taskRows, entry);
+      } catch (err) {
+        if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] failed to read ranking', err);
+      } finally {
+        if (solveCountsInFlight === record) solveCountsInFlight = null;
+      }
+    })();
+    solveCountsInFlight = record;
+    return record.promise;
+  }
+
   async function injectSolveCounts() {
     const contestId = getContestProblemsId();
     if (!contestId) return;
     const table =
       document.querySelector('.table-responsive-md table') ||
       Array.from(document.querySelectorAll('table')).find((t) => t.querySelector('tbody tr[id]'));
-    if (!table || table.querySelector('.szkpp-solve-count')) return;
+    if (!table) return;
     const headerRow = table.querySelector('thead tr');
     if (!headerRow) return;
 
@@ -2126,61 +2228,18 @@
     }
     if (!taskRows.length) return;
 
-    let entry = await readCachedContestStats(contestId);
-    if (!entry) {
-      try {
-        entry = await fetchContestStats(contestId, shortNames);
-        if (entry) await writeCachedContestStats(contestId, entry);
-      } catch (err) {
-        if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] failed to read ranking', err);
-        return;
-      }
-    }
-    if (!entry || !entry.stats || !SPP.isContextValid()) return;
-    if (table.querySelector('.szkpp-solve-count')) return;
+    bindSolveCountsAutoRefresh();
 
-    const headerCells = Array.from(headerRow.querySelectorAll('th'));
-    const lastHeader = headerCells[headerCells.length - 1];
-    const insertBeforeLast = !!lastHeader && !clean(lastHeader.textContent);
-    const header = document.createElement('th');
-    header.className = 'text-end szkpp-solve-count';
-    header.textContent = 'Rozwiązane';
-    header.title = 'Ilu uczestników rankingu zdobyło komplet punktów / ilu ma jakikolwiek wynik';
-    if (insertBeforeLast) headerRow.insertBefore(header, lastHeader);
-    else headerRow.appendChild(header);
-
-    for (const row of table.querySelectorAll('tbody tr')) {
-      const cell = row.children.length === 1 ? row.children[0] : null;
-      if (
-        (row.classList.contains('problemlist-subheader') || (cell && cell.hasAttribute('colspan'))) &&
-        cell &&
-        cell.hasAttribute('colspan')
-      ) {
-        const span = Number.parseInt(cell.getAttribute('colspan'), 10);
-        if (Number.isFinite(span)) cell.setAttribute('colspan', String(span + 1));
-      }
+    let cached = null;
+    try {
+      cached = await readCachedContestStats(contestId);
+    } catch (err) {
+      if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] failed to read stats cache', err);
     }
-
-    for (const { row, shortName } of taskRows) {
-      const stat = entry.stats[shortName];
-      const cell = document.createElement('td');
-      cell.className = 'text-end szkpp-solve-count';
-      if (!stat || stat.attempted === 0) {
-        cell.textContent = '–';
-        cell.title = 'Brak tego zadania w rankingu.';
-      } else {
-        cell.textContent = stat.solved + ' / ' + stat.attempted + (entry.partial ? '+' : '');
-        cell.title =
-          stat.solved +
-          ' z kompletem punktów, ' +
-          stat.attempted +
-          ' z jakimkolwiek wynikiem w rankingu' +
-          (entry.partial ? ' (dane częściowe — ranking był za długi, żeby wczytać go w całości)' : '');
-      }
-      const lastCell = row.lastElementChild;
-      if (insertBeforeLast && lastCell) row.insertBefore(cell, lastCell);
-      else row.appendChild(cell);
+    if (cached && SPP.isContextValid()) {
+      applySolveCounts(table, headerRow, taskRows, cached);
     }
+    await refreshSolveCounts(contestId, table, headerRow, taskRows);
   }
 
   function injectTableButtons(features) {
