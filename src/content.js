@@ -16,6 +16,7 @@
     .then(([settings, virtualRaw]) => {
       currentVirtual = SV.normalizeState(virtualRaw);
       applyResultVisibility(settings);
+      applyOpsec(settings);
       syncVirtualUi();
     })
     .catch(() => {});
@@ -83,6 +84,7 @@
     const prev = currentSettings;
     currentSettings = next;
     applyResultVisibility(next);
+    applyOpsec(next);
     if (!prev) return;
     if (IS_HOME) {
       if (prev.home.enabled !== next.home.enabled) {
@@ -197,6 +199,112 @@
       }
     } else {
       stopResultObserver();
+    }
+  }
+
+  /* =====================================================================
+     Opsec mode: mask own username and avatar (streamer mode)
+     ===================================================================== */
+
+  let opsecEnabled = false;
+  let opsecObserver = null;
+  let opsecScheduled = false;
+  const opsecAttrChanges = [];
+  let opsecTitleOriginal = '';
+  let opsecTitleMaskedValue = '';
+  let opsecTitleMasked = false;
+
+  function getOpsecUsername() {
+    const el = document.querySelector('.oioioi-navbar__user .username');
+    const name = el ? clean(el.textContent) : '';
+    if (!name || name === 'Zaloguj się' || name === 'Log in') return '';
+    return name;
+  }
+
+  function syncOpsecTitle(username) {
+    const title = document.title || '';
+    if (title.includes(username)) {
+      opsecTitleOriginal = title;
+      opsecTitleMaskedValue = title.split(username).join('???');
+      opsecTitleMasked = true;
+      document.title = opsecTitleMaskedValue;
+    } else if (opsecTitleMasked && title !== opsecTitleMaskedValue) {
+      opsecTitleMasked = false;
+      opsecTitleOriginal = '';
+      opsecTitleMaskedValue = '';
+    }
+  }
+
+  function restoreOpsecTitle() {
+    if (opsecTitleMasked && opsecTitleOriginal) document.title = opsecTitleOriginal;
+    opsecTitleMasked = false;
+    opsecTitleOriginal = '';
+    opsecTitleMaskedValue = '';
+  }
+
+  function maskOpsecAttr(el, attr, username) {
+    if (el.getAttribute(attr) !== username) return;
+    opsecAttrChanges.push({ el, attr, original: username });
+    el.setAttribute(attr, '???');
+  }
+
+  function markOpsecDom() {
+    if (!opsecEnabled) return;
+    const username = getOpsecUsername();
+    if (!username) return;
+
+    for (const el of document.querySelectorAll('.username, td.user-cell')) {
+      if (clean(el.textContent) !== username) continue;
+      el.classList.add('szkpp-opsec-user');
+      maskOpsecAttr(el, 'title', username);
+    }
+    for (const el of document.querySelectorAll('[data-username]')) {
+      maskOpsecAttr(el, 'data-username', username);
+    }
+    syncOpsecTitle(username);
+  }
+
+  function scheduleOpsecMark() {
+    if (opsecScheduled || !opsecEnabled) return;
+    opsecScheduled = true;
+    queueMicrotask(() => {
+      opsecScheduled = false;
+      markOpsecDom();
+    });
+  }
+
+  function stopOpsecObserver() {
+    if (opsecObserver) {
+      opsecObserver.disconnect();
+      opsecObserver = null;
+    }
+  }
+
+  function restoreOpsec() {
+    stopOpsecObserver();
+    document.querySelectorAll('.szkpp-opsec-user').forEach((el) => el.classList.remove('szkpp-opsec-user'));
+    for (const change of opsecAttrChanges) {
+      if (change.el.getAttribute(change.attr) === '???') change.el.setAttribute(change.attr, change.original);
+    }
+    opsecAttrChanges.length = 0;
+    restoreOpsecTitle();
+  }
+
+  function applyOpsec(settings) {
+    const root = document.documentElement;
+    if (!root) return;
+    const normalized = settings && settings.features ? settings : SPP.normalizeSettings(settings);
+    const enabled = normalized.features.opsec === true;
+    opsecEnabled = enabled;
+    root.classList.toggle('szkpp-opsec', enabled);
+    if (!enabled) {
+      restoreOpsec();
+      return;
+    }
+    markOpsecDom();
+    if (!opsecObserver && typeof MutationObserver !== 'undefined') {
+      opsecObserver = new MutationObserver(scheduleOpsecMark);
+      opsecObserver.observe(root, { childList: true, subtree: true });
     }
   }
 
@@ -2163,6 +2271,7 @@
     currentSettings = settings;
     currentVirtual = SV.normalizeState(virtualRaw);
     applyResultVisibility(settings);
+    applyOpsec(settings);
     if (!IS_HOME) injectVirtualIcons();
     syncVirtualUi();
     fixContactButton();

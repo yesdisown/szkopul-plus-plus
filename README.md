@@ -9,6 +9,7 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 - Ilość osób które rozwiązały dane zadanie w konkursie (liczone na podstawie rankingu)
 - Ukrywanie wyników punktowych zadań
 - Jebana heatmapa 🔥🔥🔥🔥🔥
+- Tryb opsecu
 - Konkursy wirtualne
 
 ## Podgląd

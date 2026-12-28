@@ -1041,6 +1041,24 @@ html[data-darkreader-scheme="dark"] {
   --szkpp-result-fg: #d1cdc7;
 }
 
+/* Opsec mode: mask own username and avatar */
+
+html.szkpp-opsec .szkpp-opsec-user {
+  font-size: 0 !important;
+}
+
+html.szkpp-opsec .szkpp-opsec-user::after {
+  content: '???';
+  display: inline-block;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+html.szkpp-opsec .oioioi-navbar__user .navbar-avatar {
+  display: none !important;
+}
+
 /* Focused task row, opened from a todo item */
 
 .table tbody tr.szkpp-focused-task > td {
