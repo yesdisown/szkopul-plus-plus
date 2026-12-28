@@ -2104,7 +2104,9 @@
     return pileDepth.map((pd, col) => {
       const base = Math.max(drift.depth[col], bank.depth[col]);
       const total = base + (7 * taper(Math.min(col, drift.width - 1 - col), 26) - base) * Math.min(1, pd / 30) + pd;
-      return total < 2 ? 0 : total;
+      // Cleared spots always keep a thin, natural-looking snow cap.
+      const naturalThin = drift.fullDepth[col] * 0.22;
+      return Math.max(total, naturalThin);
     });
   }
 
@@ -2291,24 +2293,6 @@
       sheet.globalCompositeOperation = 'source-atop';
       sheet.drawImage(shadow.canvas, -30, -30, w, h);
       strokeOutline(sheet, compiled.look);
-
-      // Bare columns (cleared snow) must not keep the thin outline/skirt strip.
-      let runStart = -1;
-      const erase = (from, to) => {
-        sheet.save();
-        sheet.globalCompositeOperation = 'destination-out';
-        sheet.fillStyle = '#000';
-        sheet.fillRect(from - 1, -30, to - from + 3, h + 60);
-        sheet.restore();
-      };
-      for (let i = 0; i <= depths.length; i++) {
-        const bare = i < depths.length && depths[i] <= 0.01;
-        if (bare && runStart < 0) runStart = i;
-        else if (!bare && runStart >= 0) {
-          erase(runStart, i);
-          runStart = -1;
-        }
-      }
     }
   }
 
