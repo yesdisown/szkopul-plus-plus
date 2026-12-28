@@ -77,7 +77,7 @@
     featureTodoButtons.checked = settings.features.todoButtons;
     featureSolveCounts.checked = settings.features.solveCounts;
     featureOpsec.checked = settings.features.opsec === true;
-    featureBlackDark.checked = settings.features.blackDark === true;
+    featureBlackDark.checked = settings.features.blackDark !== false;
     resultsTaskResults.checked = settings.results.showTaskResults;
     resultsSubmissionResults.checked = settings.results.showSubmissionResults;
     resultsInitialResults.checked = settings.results.showInitialResults;
