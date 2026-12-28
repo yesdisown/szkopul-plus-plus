@@ -554,6 +554,13 @@ a.szkpp-todo-name:focus {
 .szkpp-brand {
   display: inline-block;
   line-height: 0;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.szkpp-brand img {
+  -webkit-user-drag: none;
+  user-select: none;
 }
 
 .szkpp-brand:hover,

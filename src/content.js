@@ -738,8 +738,8 @@
 
         <section class="szkpp-center" aria-label="Przegląd">
           <div class="szkpp-hero">
-            <a class="szkpp-brand" href="/" aria-label="Strona główna Szkopuła">
-              <img src="/static/szkopul/szkopul-logo-5.svg" alt="Szkopuł">
+            <a class="szkpp-brand" href="/" aria-label="Strona główna Szkopuła" draggable="false">
+              <img src="/static/szkopul/szkopul-logo-5.svg" alt="Szkopuł" draggable="false">
             </a>
             <div class="szkpp-search" id="szkpp-search">
               <span class="szkpp-search-icon">${SEARCH_ICON}</span>
@@ -2264,6 +2264,13 @@
       if (todoButtons) updateAllTaskButtons();
     });
   }
+
+  document.addEventListener('dragstart', (event) => {
+    const target = event.target;
+    if (target && typeof target.closest === 'function' && target.closest('.szkpp-brand, .oioioi-navbar__brand')) {
+      event.preventDefault();
+    }
+  });
 
   async function start() {
     if (document.contentType === 'application/pdf') return;
