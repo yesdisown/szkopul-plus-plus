@@ -17,8 +17,8 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 </p>
 
 <p align="center">
+  <img src="assets/adding-tasks.gif" alt="Dodawanie etapu z archiwum do konkursu wirtualnego" width="300">
   <img src="assets/virtual-popup.gif" alt="Konkurs wirtualny w popupie" width="300">
-  <img src="assets/mini-timer.gif" alt="Mini timer konkursu wirtualnego" width="400">
 </p>
 
 <p align="center">
@@ -26,10 +26,8 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 </p>
 
 <p align="center">
-  <img src="assets/results-modal.png" alt="Wyniki konkursu wirtualnego — jasny motyw" width="620">
-</p>
-<p align="center">
-  <img src="assets/results-modal-dark.png" alt="Wyniki konkursu wirtualnego — ciemny motyw" width="620">
+  <img src="assets/mini-timer.gif" alt="Mini timer konkursu wirtualnego" width="380">
+  <img src="assets/results-modal-dark.png" alt="Wyniki konkursu wirtualnego" width="450">
 </p>
 
 ## Instalacja
