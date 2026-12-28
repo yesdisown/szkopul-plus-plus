@@ -206,6 +206,7 @@
 
   let virtualTicker = 0;
   let summaryComputing = false;
+  let restoringVirtualResults = false;
   let summaryErrorKey = '';
   const virtualButtons = [];
   const summaryAttempted = new Set();
@@ -558,6 +559,29 @@
     }
   }
 
+  async function restoreVirtualResultsIfNeeded(run) {
+    if (!run || !run.restoreResults || restoringVirtualResults || Date.now() < run.endsAt) return;
+    restoringVirtualResults = true;
+    try {
+      const restore = run.restoreResults;
+      const settings = await SPP.readSettings();
+      settings.results.showTaskResults = restore.showTaskResults !== false;
+      settings.results.showSubmissionResults = restore.showSubmissionResults !== false;
+      await SPP.writeSettings(settings);
+      currentSettings = settings;
+      applyResultVisibility(settings);
+      if (!SPP.isContextValid()) return;
+      await updateVirtualState((state) => {
+        if (!state.run || state.run.id !== run.id || !state.run.restoreResults) return false;
+        state.run.restoreResults = null;
+      });
+    } catch (err) {
+      if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] failed to restore results settings', err);
+    } finally {
+      restoringVirtualResults = false;
+    }
+  }
+
   function startVirtualTicker() {
     if (virtualTicker) {
       window.clearInterval(virtualTicker);
@@ -569,6 +593,7 @@
     const run = currentVirtual.run;
     if (!run) return;
     if (Date.now() >= run.endsAt) {
+      restoreVirtualResultsIfNeeded(run);
       maybeComputeVirtualSummary(run);
       return;
     }
@@ -580,7 +605,10 @@
         renderVirtualWidget();
         renderVirtualResults();
         updateVirtualWidgetTimer();
-        if (current) maybeComputeVirtualSummary(current);
+        if (current) {
+          restoreVirtualResultsIfNeeded(current);
+          maybeComputeVirtualSummary(current);
+        }
         return;
       }
       updateVirtualWidgetTimer();

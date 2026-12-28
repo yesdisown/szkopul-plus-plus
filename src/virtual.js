@@ -153,6 +153,13 @@
     const endsAt = Number(raw.endsAt);
     if (!Number.isFinite(startedAt) || !Number.isFinite(endsAt) || startedAt <= 0 || endsAt < startedAt) return null;
     const fallbackDuration = Math.max(1, Math.round((endsAt - startedAt) / 60000)) || DEFAULT_DURATION_MIN;
+    const restoreResults =
+      raw.restoreResults && typeof raw.restoreResults === 'object'
+        ? {
+            showTaskResults: raw.restoreResults.showTaskResults !== false,
+            showSubmissionResults: raw.restoreResults.showSubmissionResults !== false,
+          }
+        : null;
     return {
       id: typeof raw.id === 'string' && raw.id ? raw.id : String(Math.round(startedAt)),
       tasks: normalizeTaskList(raw.tasks),
@@ -161,6 +168,7 @@
       durationMin: normalizeDurationMin(raw.durationMin, fallbackDuration),
       resultsClosed: raw.resultsClosed === true,
       collapsed: raw.collapsed === true,
+      restoreResults,
       result: normalizeResult(raw.result),
     };
   }

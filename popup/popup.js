@@ -268,7 +268,7 @@
     return JSON.stringify(a) === JSON.stringify(b);
   }
 
-  function beginVirtualContest() {
+  function beginVirtualContest(restoreResults) {
     const tasks = SV.normalizeTaskList(virtualState.draft.tasks);
     if (!tasks.length) return;
     const parsed = readTimeInputs();
@@ -287,10 +287,24 @@
       durationMin,
       resultsClosed: false,
       collapsed: false,
+      restoreResults: restoreResults || null,
       result: null,
     };
     saveVirtual();
     renderVirtual();
+  }
+
+  function restorePendingResultsIfFinished() {
+    const run = virtualState.run;
+    if (!run || !run.restoreResults || Date.now() < run.endsAt) return false;
+    const restore = run.restoreResults;
+    run.restoreResults = null;
+    settings.results.showTaskResults = restore.showTaskResults !== false;
+    settings.results.showSubmissionResults = restore.showSubmissionResults !== false;
+    persist();
+    render();
+    saveVirtual();
+    return true;
   }
 
   virtualTaskList.addEventListener('click', (event) => {
@@ -335,11 +349,15 @@
 
   warnEnable.addEventListener('click', () => {
     closeWarnModal();
+    const previousResults = {
+      showTaskResults: settings.results.showTaskResults !== false,
+      showSubmissionResults: settings.results.showSubmissionResults !== false,
+    };
     settings.results.showTaskResults = false;
     settings.results.showSubmissionResults = false;
     persist();
     render();
-    beginVirtualContest();
+    beginVirtualContest(previousResults);
   });
 
   warnSkip.addEventListener('click', () => {
@@ -366,7 +384,7 @@
     run.endsAt = Math.max(run.startedAt, Date.now());
     run.resultsClosed = false;
     run.result = null;
-    saveVirtual();
+    if (!restorePendingResultsIfFinished()) saveVirtual();
     renderVirtual();
   });
 
@@ -398,6 +416,7 @@
 
   window.setInterval(() => {
     if (!virtualLoaded) return;
+    restorePendingResultsIfFinished();
     updateVirtualEntryStatus();
     const mode = getVirtualMode();
     if (mode !== virtualMode) {
@@ -416,5 +435,6 @@
     virtualState = SV.normalizeState(virtualRaw);
     virtualLoaded = true;
     renderVirtual();
+    restorePendingResultsIfFinished();
   });
 })();
