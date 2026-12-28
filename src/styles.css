@@ -1134,11 +1134,12 @@ tr:focus-within .szkpp-virtual-toggle,
 }
 
 .szkpp-virtual-toggle.is-added {
-  color: #198754;
+  color: #0d6efd;
 }
 
 .szkpp-virtual-toggle.is-partial {
   color: #0d6efd;
+  opacity: 0.5;
 }
 
 .szkpp-virtual-toggle:hover {
@@ -1211,7 +1212,7 @@ tr:focus-within .szkpp-virtual-toggle,
 
 .szkpp-vwidget .szkpp-vw-body {
   max-height: calc(min(75vh, 600px) - 42px);
-  padding: 8px 10px;
+  padding: 10px 12px;
   overflow-y: auto;
 }
 
@@ -1261,7 +1262,19 @@ tr:focus-within .szkpp-virtual-toggle,
   border: 0 !important;
   background-color: transparent;
   color: inherit;
-  font-size: 13px;
+  font-size: 15px;
+  line-height: 1.5;
+  padding: 5px 6px 5px 1.5rem;
+}
+
+.szkpp-vw-tasks a {
+  color: var(--bs-link-color, #0d6efd);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.szkpp-vw-tasks a:hover {
+  color: var(--bs-link-hover-color, #0a58ca);
 }
 
 /* Fullscreen contest results — same Szkopuł card as the contest widget, fullscreen */
@@ -1311,10 +1324,7 @@ html[data-darkreader-scheme="dark"] .szkpp-virtual-toggle:hover {
   background-color: rgba(255, 255, 255, 0.08);
 }
 
-html[data-darkreader-scheme="dark"] .szkpp-virtual-toggle.is-added {
-  color: #75b798;
-}
-
+html[data-darkreader-scheme="dark"] .szkpp-virtual-toggle.is-added,
 html[data-darkreader-scheme="dark"] .szkpp-virtual-toggle.is-partial {
   color: #7bbefe;
 }

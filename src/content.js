@@ -57,7 +57,6 @@
   const SEARCH_ICON =
     '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.742 10.344a6.5 6.5 0 1 0-1.398 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/></svg>';
   const CLOCK_ICON = '<i class="fa-solid fa-clock" aria-hidden="true"></i>';
-  const VIRTUAL_CHECK_ICON = '<i class="fa-solid fa-check" aria-hidden="true"></i>';
 
   const state = {
     pins: [],
@@ -255,7 +254,7 @@
       entry.btn.classList.toggle('is-added', allAdded);
       entry.btn.classList.toggle('is-partial', someAdded);
       entry.btn.setAttribute('aria-pressed', String(allAdded));
-      entry.btn.innerHTML = allAdded ? VIRTUAL_CHECK_ICON : CLOCK_ICON;
+      entry.btn.innerHTML = CLOCK_ICON;
       const what = entry.group ? 'etap' : 'zadanie';
       const label = allAdded
         ? 'Usuń ' + what + ' z konkursu wirtualnego'
@@ -370,9 +369,7 @@
       '<ol class="list-group list-group-flush list-group-numbered szkpp-vw-tasks">' +
       tasks
         .map((task) => {
-          return `<li class="list-group-item px-1 py-1"><a href="${SV.escapeHtml(SV.ORIGIN + task.url)}" class="text-decoration-none">${SV.escapeHtml(task.name)}</a>${
-            task.code ? ` <span class="text-muted small">(${SV.escapeHtml(task.code)})</span>` : ''
-          }</li>`;
+          return `<li class="list-group-item"><a href="${SV.escapeHtml(SV.ORIGIN + task.url)}">${SV.escapeHtml(task.name)}</a></li>`;
         })
         .join('') +
       '</ol>'
@@ -383,7 +380,7 @@
     return `<div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">Konkurs wirtualny</h5>
+          <h5 class="modal-title">Wyniki konkursu wirtualnego</h5>
           <div class="d-flex align-items-center gap-2">
             <span class="badge text-bg-secondary">Zakończony</span>
             <button type="button" class="szkpp-vresults-x szkpp-vresults-close" title="Zamknij" aria-label="Zamknij">×</button>
@@ -406,9 +403,7 @@
       ? result.tasks
           .map((task) => {
             return `<tr>
-              <td><a href="${SV.escapeHtml(SV.ORIGIN + task.url)}" class="text-decoration-none">${SV.escapeHtml(task.name)}</a>${
-                task.code ? ` <span class="text-muted">(${SV.escapeHtml(task.code)})</span>` : ''
-              }</td>
+              <td><a href="${SV.escapeHtml(SV.ORIGIN + task.url)}" class="text-decoration-none">${SV.escapeHtml(task.name)}</a></td>
               <td class="text-end">${task.best === null ? '—' : SV.escapeHtml(formatVirtualPoints(task.best))}</td>
               <td class="text-end">${task.attempts}</td>
               <td class="text-end text-nowrap">${task.firstFullMs === null ? '—' : SV.formatElapsed(task.firstFullMs)}</td>
@@ -489,7 +484,7 @@
       if (el) el.remove();
       return;
     }
-    const collapsed = !!el && el.classList.contains('is-collapsed');
+    const collapsed = run.collapsed === true;
     if (!el) {
       el = document.createElement('aside');
       el.id = 'szkpp-vwidget';
@@ -513,15 +508,13 @@
     if (collapseBtn) {
       collapseBtn.addEventListener('click', (event) => {
         event.preventDefault();
-        const nowCollapsed = el.classList.toggle('is-collapsed');
-        collapseBtn.title = nowCollapsed ? 'Rozwiń' : 'Zwiń';
-        collapseBtn.setAttribute('aria-expanded', String(!nowCollapsed));
-        collapseBtn.setAttribute(
-          'aria-label',
-          (nowCollapsed ? 'Rozwiń' : 'Zwiń') + ' panel konkursu wirtualnego'
-        );
-        const icon = collapseBtn.querySelector('i');
-        if (icon) icon.className = 'fa-solid ' + (nowCollapsed ? 'fa-chevron-up' : 'fa-chevron-down');
+        const nowCollapsed = run.collapsed !== true;
+        updateVirtualState((state) => {
+          if (!state.run) return false;
+          state.run.collapsed = nowCollapsed;
+        }).catch((err) => {
+          if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] virtual widget collapse failed', err);
+        });
       });
     }
   }

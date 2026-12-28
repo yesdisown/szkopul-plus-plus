@@ -286,6 +286,7 @@
       endsAt: now + durationMin * 60000,
       durationMin,
       resultsClosed: false,
+      collapsed: false,
       result: null,
     };
     saveVirtual();
