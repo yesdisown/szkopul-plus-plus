@@ -5,6 +5,7 @@
   const SPP = globalThis.SzkopulPP;
   const SV = globalThis.SzkopulPPVirtual;
   if (!SPP || !SV) return;
+  if (document.contentType === 'application/pdf') return;
 
   const IS_HOME = location.pathname === '/';
   const settingsPromise = SPP.readSettings().catch(() => SPP.normalizeSettings(null));
@@ -381,10 +382,7 @@
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title">Wyniki konkursu wirtualnego</h5>
-          <div class="d-flex align-items-center gap-2">
-            <span class="badge text-bg-secondary">Zakończony</span>
-            <button type="button" class="szkpp-vresults-x szkpp-vresults-close" title="Zamknij" aria-label="Zamknij">×</button>
-          </div>
+          <button type="button" class="szkpp-vresults-x szkpp-vresults-close" title="Zamknij" aria-label="Zamknij">×</button>
         </div>
         <div class="modal-body">${bodyHtml}</div>
       </div>
@@ -2132,6 +2130,7 @@
   }
 
   async function start() {
+    if (document.contentType === 'application/pdf') return;
     const [settings, virtualRaw] = await Promise.all([settingsPromise, virtualPromise]);
     currentSettings = settings;
     currentVirtual = SV.normalizeState(virtualRaw);
