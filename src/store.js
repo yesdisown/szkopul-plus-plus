@@ -73,9 +73,19 @@
     }
   }
 
-  function isSnowSeason(date) {
+  function getEffectSeason(date) {
     const month = (date || new Date()).getMonth();
-    return month === 11 || month === 0;
+    if (month === 11 || month === 0) return 'snow';
+    if (month >= 2 && month <= 4) return 'spring';
+    return '';
+  }
+
+  function isSnowSeason(date) {
+    return getEffectSeason(date) === 'snow';
+  }
+
+  function isEffectSeason(date) {
+    return getEffectSeason(date) !== '';
   }
 
   function isInvalidatedError(err) {
@@ -144,7 +154,9 @@
     normalizeSettings,
     isContextValid,
     isInvalidatedError,
+    getEffectSeason,
     isSnowSeason,
+    isEffectSeason,
     DEFAULT_SETTINGS,
     KEYS,
   };

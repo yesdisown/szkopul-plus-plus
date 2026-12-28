@@ -113,9 +113,10 @@ footer.footer #szkopul-contact-form-open-div.szkpp-contact-in-footer #szkopul-co
   display: none !important;
 }
 
-/* Interactive snow on the home page */
+/* Seasonal effects on the home page (snow in winter, garden in spring) */
 
-.szkpp-snow {
+.szkpp-snow,
+.szkpp-spring {
   position: fixed;
   inset: 0;
   z-index: 30;
@@ -125,7 +126,8 @@ footer.footer #szkopul-contact-form-open-div.szkpp-contact-in-footer #szkopul-co
   pointer-events: none;
 }
 
-.szkpp-snow[hidden] {
+.szkpp-snow[hidden],
+.szkpp-spring[hidden] {
   display: none !important;
 }
 

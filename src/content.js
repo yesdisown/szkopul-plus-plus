@@ -799,6 +799,7 @@
         </aside>
       </div>
       <canvas class="szkpp-snow" id="szkpp-snow" aria-hidden="true" hidden></canvas>
+      <canvas class="szkpp-spring" id="szkpp-spring" aria-hidden="true" hidden></canvas>
     </div>`;
 
   function getUsername() {
@@ -1105,9 +1106,17 @@
     container.innerHTML = HOME_HTML;
     const snowCanvas = document.getElementById('szkpp-snow');
     const snow = snowCanvas && globalThis.SzkopulPPSnow ? globalThis.SzkopulPPSnow.create(snowCanvas) : null;
+    const springCanvas = document.getElementById('szkpp-spring');
+    const spring = springCanvas && globalThis.SzkopulPPSpring ? globalThis.SzkopulPPSpring.create(springCanvas) : null;
     let homeElements = (initialSettings && initialSettings.home && initialSettings.home.elements) || SPP.normalizeSettings(initialSettings).home.elements;
+    function syncSeasonEffects(elements = homeElements) {
+      const enabled = elements.snow !== false;
+      const season = SPP.getEffectSeason();
+      if (snow) snow.setEnabled(enabled && season === 'snow');
+      if (spring) spring.setEnabled(enabled && season === 'spring');
+    }
     window.setInterval(() => {
-      if (snow && !document.hidden) snow.setEnabled(homeElements.snow !== false && SPP.isSnowSeason());
+      if (!document.hidden) syncSeasonEffects();
     }, 60 * 1000);
     buildHeatmap();
 
@@ -1172,7 +1181,7 @@
       if (brand) brand.hidden = !elements.logo;
       if (searchRoot) searchRoot.hidden = !elements.search;
       if (!elements.search) hideSearch();
-      if (snow) snow.setEnabled(elements.snow !== false && SPP.isSnowSeason());
+      syncSeasonEffects(elements);
       if (activity) activity.hidden = !elements.heatmap;
       if (contests) contests.hidden = !elements.contests;
       if (todo) todo.hidden = !elements.todo;
