@@ -24,7 +24,7 @@
   const ENABLE_GROUND_PILE = false;
   // Claude starts with a bare prompt and fills the drift in (`buildUp`, tau = 38 s).
   // A non-zero fill keeps the snow cap immediately visible & grabbable on page load.
-  const INITIAL_SNOW_FILL = 0.95;
+  const INITIAL_SNOW_FILL = 0.8;
 
   const SNOWMAN_TIMING = { a: 0.55, b: -0.35, c: 1.35, d: 0.7 }; // S in fc2e
 
@@ -387,7 +387,7 @@
       this.width = Math.max(0, Math.floor(width) - 6 + 1);
       const edge = Float64Array.from({ length: this.width }, (_, i) => Math.min(i, this.width - 1 - i));
       this.floor = edge.map((e) => 1 - radius + Math.sqrt(Math.max(0, radius * radius - Math.max(0, radius - 3 - e) ** 2)));
-      this.fullDepth = edge.map((e, i) => 16 * (0.72 + (0.16 * Math.sin(i / 31) + 0.09 * Math.sin(i / 13 + 2) + 0.03 * Math.sin(i / 5.3))) * taper(e, 26));
+      this.fullDepth = edge.map((e, i) => 10 * (0.72 + (0.16 * Math.sin(i / 31) + 0.09 * Math.sin(i / 13 + 2) + 0.03 * Math.sin(i / 5.3))) * taper(e, 26));
       this.depth = this.fullDepth.map((e) => e * fill);
       this.mass = this.depth.slice();
       this.loose = new Float64Array(this.width);
@@ -2395,13 +2395,13 @@
     }
 
     function seedFlakes() {
-      const count = clamp(Math.round((vw * vh) / 3600), 130, 380);
+      const count = clamp(Math.round((vw * vh) / 5200), 90, 280);
       flakes = [];
       for (let i = 0; i < count; i++) flakes.push(makeFlake(true, vw, vh));
     }
 
     function ensureFlakes() {
-      const count = clamp(Math.round((vw * vh) / 3600), 130, 380);
+      const count = clamp(Math.round((vw * vh) / 5200), 90, 280);
       while (flakes.length < count) flakes.push(makeFlake(true, vw, vh));
       if (flakes.length > count) flakes.length = count;
     }
@@ -2425,15 +2425,30 @@
       for (const flake of flakes) {
         const twinkle = Math.sin(timeMs * 0.0014 + flake.phase) * 0.1;
         const alpha = clamp(flake.alpha + twinkle, 0.08, 0.9);
-        ctx.fillStyle = isDark
-          ? `rgba(255,255,255,${(alpha * 0.16).toFixed(3)})`
-          : `rgba(110,110,110,${(alpha * 0.18).toFixed(3)})`;
+        if (isDark) {
+          ctx.fillStyle = `rgba(255,255,255,${(alpha * 0.16).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(flake.x, flake.y, flake.r * 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+          ctx.fill();
+          continue;
+        }
+        // Claude's light-mode flakes: soft blue-grey, larger and easier to see on white.
+        const r = flake.r * 1.26;
+        ctx.fillStyle = `rgba(120,146,184,${(alpha * 0.15).toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(flake.x + (isDark ? 0 : 0.5), flake.y + (isDark ? 0 : 0.7), flake.r * 2, 0, Math.PI * 2);
+        ctx.arc(flake.x + 0.5, flake.y + 0.9, r * 1.8, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
+        ctx.fillStyle = `rgba(170,197,230,${alpha.toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+        ctx.arc(flake.x, flake.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(240,247,255,${(alpha * 0.55).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(flake.x - r * 0.28, flake.y - r * 0.28, r * 0.48, 0, Math.PI * 2);
         ctx.fill();
       }
     }

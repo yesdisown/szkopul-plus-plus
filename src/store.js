@@ -74,9 +74,11 @@
   }
 
   function getEffectSeason(date) {
-    const month = (date || new Date()).getMonth();
-    if (month === 11 || month === 0) return 'snow';
-    if (month >= 2 && month <= 4) return 'spring';
+    const now = date || new Date();
+    const month = now.getMonth();
+    const day = now.getDate();
+    if ((month === 11 && day >= 20) || (month === 0 && day <= 6)) return 'snow';
+    if ((month === 2 && day >= 20) || (month === 3 && day <= 10)) return 'spring';
     return '';
   }
 
