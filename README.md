@@ -11,23 +11,34 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 - Jebana heatmapa 🔥🔥🔥🔥🔥
 - Konkursy wirtualne
 
-<p align="center">
-  <img src="assets/home.png" alt="Odświeżona strona główna — jasny motyw" width="390">
-  <img src="assets/home-dark.png" alt="Odświeżona strona główna — ciemny motyw" width="390">
-</p>
+## Podgląd
+
+### Strona główna
 
 <p align="center">
-  <img src="assets/adding-tasks.gif" alt="Dodawanie etapu z archiwum do konkursu wirtualnego" width="300">
-  <img src="assets/virtual-popup.gif" alt="Konkurs wirtualny w popupie" width="300">
+  <img src="assets/home.png" alt="Odświeżona strona główna — jasny motyw" width="820">
+</p>
+<p align="center">
+  <img src="assets/home-dark.png" alt="Odświeżona strona główna — ciemny motyw" width="820">
 </p>
 
-<p align="center">
-  <img src="assets/result-hiding.gif" alt="Ukrywanie wyników zadań" width="760">
-</p>
+### Ukrywanie wyników
 
 <p align="center">
-  <img src="assets/mini-timer.gif" alt="Mini timer konkursu wirtualnego" width="340">
-  <img src="assets/results-modal-dark.png" alt="Wyniki konkursu wirtualnego" width="420">
+  <img src="assets/result-hiding.gif" alt="Ukrywanie wyników zadań" width="800">
+</p>
+
+### Konkursy wirtualne
+
+<p align="center">
+  <img src="assets/adding-tasks.gif" alt="Dodawanie etapu z archiwum do konkursu wirtualnego" width="420">
+  <img src="assets/virtual-popup.gif" alt="Konkurs wirtualny w popupie" width="350">
+</p>
+<p align="center">
+  <img src="assets/mini-timer.gif" alt="Mini timer konkursu wirtualnego" width="440">
+</p>
+<p align="center">
+  <img src="assets/results-modal-dark.png" alt="Wyniki konkursu wirtualnego" width="760">
 </p>
 
 ## Instalacja
