@@ -69,7 +69,7 @@
   const taskMeta = new Map();
   const heatCells = new Map();
   const FULL_REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
-  const ACTIVITY_VERSION = 3;
+  const ACTIVITY_VERSION = 4;
   const SOLVE_STATS_TTL_MS = 24 * 60 * 60 * 1000;
   const SOLVE_STATS_MAX_CONTESTS = 40;
   const MAX_RANKING_PAGES = 60;
@@ -829,6 +829,17 @@
       const id = match[0];
       const link = row.querySelector('[id="submission' + id + '-link"]');
       const dayMatch = ((link && link.textContent) || '').match(/\d{4}-\d{2}-\d{2}/);
+      const linkAnchor = link ? link.querySelector('a[href]') : null;
+      let contestSlug = '';
+      if (linkAnchor) {
+        try {
+          const linkPath = new URL(linkAnchor.getAttribute('href') || '', location.origin).pathname;
+          const contestMatch = linkPath.match(/^\/c\/([^/]+)\/s\/\d+\/?$/);
+          if (contestMatch) contestSlug = decodeURIComponent(contestMatch[1]);
+        } catch (err) {
+          /* ignore malformed links */
+        }
+      }
       const taskEl = row.querySelector('[id="submission' + id + '-problem-instance"]');
       const rawTask = clean(taskEl ? taskEl.textContent : '');
       if (!dayMatch || !rawTask) continue;
@@ -844,6 +855,7 @@
         d: dayMatch[0],
         t: cleanTaskTitle(rawTask),
         c: code,
+        cs: contestSlug,
         s: solved,
         sc: score,
       };
@@ -867,6 +879,7 @@
   function computeTaskStats() {
     const byName = new Map();
     const byCode = new Map();
+    const byContestCode = new Map();
     const add = (map, key, entry) => {
       let info = map.get(key);
       if (!info) {
@@ -882,9 +895,12 @@
     for (const entry of Object.values(activity.submissions || {})) {
       if (!entry || !entry.d || !entry.t) continue;
       add(byName, entry.t.toLowerCase(), entry);
-      if (entry.c) add(byCode, entry.c.toLowerCase(), entry);
+      if (entry.c) {
+        add(byCode, entry.c.toLowerCase(), entry);
+        if (entry.cs) add(byContestCode, entry.cs.toLowerCase() + '\u0000' + entry.c.toLowerCase(), entry);
+      }
     }
-    return { byName, byCode };
+    return { byName, byCode, byContestCode };
   }
 
   function getTaskStatus(item, stats) {
@@ -895,8 +911,13 @@
       return { state: 'pending', label: 'Sprawdzanie…', icon: STATUS_TODO_ICON, pill: null };
     }
     const nameKey = cleanTaskTitle(item.name || '').toLowerCase();
-    let info = stats.byName.get(nameKey);
-    if (!info && item.code) info = stats.byCode.get(String(item.code).toLowerCase());
+    let info = null;
+    if (item.contestSlug && item.code) {
+      info = stats.byContestCode.get(String(item.contestSlug).toLowerCase() + '\u0000' + String(item.code).toLowerCase()) || null;
+    } else {
+      info = stats.byName.get(nameKey);
+      if (!info && item.code) info = stats.byCode.get(String(item.code).toLowerCase());
+    }
     if (!info) return { state: 'new', label: 'Nie rozpoczęte', icon: STATUS_TODO_ICON, pill: null };
     if (info.solved) {
       const pts = info.bestPoints === null ? 100 : info.bestPoints;
