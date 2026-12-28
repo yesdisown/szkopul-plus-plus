@@ -29,6 +29,7 @@
       todoButtons: true,
       solveCounts: true,
       opsec: false,
+      blackDark: false,
     },
     results: {
       showTaskResults: true,
@@ -56,6 +57,7 @@
         todoButtons: features.todoButtons !== false,
         solveCounts: features.solveCounts !== false,
         opsec: features.opsec === true,
+        blackDark: features.blackDark === true,
       },
       results: {
         showTaskResults: results.showTaskResults !== false,

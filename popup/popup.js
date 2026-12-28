@@ -23,6 +23,7 @@
   const featureTodoButtons = $('feature-todo-buttons');
   const featureSolveCounts = $('feature-solve-counts');
   const featureOpsec = $('feature-opsec');
+  const featureBlackDark = $('feature-black-dark');
   const resultsTaskResults = $('results-task-results');
   const resultsSubmissionResults = $('results-submission-results');
   const resultsInitialResults = $('results-initial-results');
@@ -76,6 +77,7 @@
     featureTodoButtons.checked = settings.features.todoButtons;
     featureSolveCounts.checked = settings.features.solveCounts;
     featureOpsec.checked = settings.features.opsec === true;
+    featureBlackDark.checked = settings.features.blackDark === true;
     resultsTaskResults.checked = settings.results.showTaskResults;
     resultsSubmissionResults.checked = settings.results.showSubmissionResults;
     resultsInitialResults.checked = settings.results.showInitialResults;
@@ -125,6 +127,11 @@
 
   featureOpsec.addEventListener('change', () => {
     settings.features.opsec = featureOpsec.checked;
+    persist();
+  });
+
+  featureBlackDark.addEventListener('change', () => {
+    settings.features.blackDark = featureBlackDark.checked;
     persist();
   });
 

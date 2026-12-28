@@ -17,6 +17,7 @@
       currentVirtual = SV.normalizeState(virtualRaw);
       applyResultVisibility(settings);
       applyOpsec(settings);
+      applyBlackDark(settings);
       syncVirtualUi();
     })
     .catch(() => {});
@@ -91,6 +92,7 @@
       return;
     }
     applyResultVisibility(next);
+    applyBlackDark(next);
     if (!prev) return;
     if (IS_HOME) {
       if (prev.home.enabled !== next.home.enabled) {
@@ -301,6 +303,13 @@
       opsecObserver = new MutationObserver(scheduleOpsecMark);
       opsecObserver.observe(root, { childList: true, subtree: true });
     }
+  }
+
+  function applyBlackDark(settings) {
+    const root = document.documentElement;
+    if (!root) return;
+    const normalized = settings && settings.features ? settings : SPP.normalizeSettings(settings);
+    root.classList.toggle('szkpp-black-dark', normalized.features.blackDark === true);
   }
 
   /* =====================================================================
@@ -2378,6 +2387,7 @@
     currentVirtual = SV.normalizeState(virtualRaw);
     applyResultVisibility(settings);
     applyOpsec(settings);
+    applyBlackDark(settings);
     if (!IS_HOME) injectVirtualIcons();
     syncVirtualUi();
     fixContactButton();
