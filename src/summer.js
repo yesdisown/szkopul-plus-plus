@@ -1,6 +1,6 @@
 /* szkopul++ — interactive summer soap bubbles for the home page.
  * Translucent iridescent bubbles drift upward from the bottom, react to the
- * pointer and pop with a small splash when clicked.
+ * pointer, and pop with a small splash when swiped quickly.
  * Classic script: sets globalThis.SzkopulPPSummer = { create }.
  */
 (function () {
@@ -289,6 +289,15 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, vw, vh);
       updatePointer(dt, now);
+      if (pointer.inside && Math.hypot(pointer.vx, pointer.vy) > 380) {
+        for (let i = bubbles.length - 1; i >= 0; i--) {
+          const b = bubbles[i];
+          if (Math.hypot(b.x - pointer.x, b.y - pointer.y) < b.r * 0.82 + 4) {
+            popBubble(i, pointer.vx, pointer.vy);
+            break;
+          }
+        }
+      }
       updateBubbles(dt, now);
       drawEffects();
       for (const b of bubbles) drawBubble(b, now);
@@ -318,25 +327,6 @@
       pointer.vy = 0;
     }
 
-    function onPointerDown(event) {
-      if (event.button !== undefined && event.button > 0) return;
-      const x = event.clientX;
-      const y = event.clientY;
-      let best = -1;
-      let bestDist = Infinity;
-      for (let i = 0; i < bubbles.length; i++) {
-        const b = bubbles[i];
-        const dist = Math.hypot(b.x - x, b.y - y);
-        if (dist < b.r + 12 && dist < bestDist) {
-          best = i;
-          bestDist = dist;
-        }
-      }
-      if (best >= 0) {
-        popBubble(best, pointer.vx, pointer.vy);
-      }
-    }
-
     function onVisibilityChange() {
       hiddenPaused = document.hidden;
       if (!hiddenPaused) lastFrame = 0;
@@ -344,14 +334,12 @@
 
     function addListeners() {
       window.addEventListener('pointermove', onPointerMove, { passive: true });
-      window.addEventListener('pointerdown', onPointerDown, { passive: true });
       document.addEventListener('pointerleave', onPointerLeave);
       document.addEventListener('visibilitychange', onVisibilityChange);
     }
 
     function removeListeners() {
       window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     }

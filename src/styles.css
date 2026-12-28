@@ -118,8 +118,6 @@ footer.footer #szkopul-contact-form-open-div.szkpp-contact-in-footer #szkopul-co
 .szkpp-snow,
 .szkpp-spring,
 .szkpp-summer,
-.szkpp-autumn,
-.szkpp-confetti,
 .szkpp-fireworks {
   position: fixed;
   inset: 0;
@@ -130,16 +128,11 @@ footer.footer #szkopul-contact-form-open-div.szkpp-contact-in-footer #szkopul-co
   pointer-events: none;
 }
 
-.szkpp-confetti {
-  z-index: 45;
-}
 
 .szkpp-fireworks[hidden],
-.szkpp-confetti[hidden],
 .szkpp-snow[hidden],
 .szkpp-spring[hidden],
-.szkpp-summer[hidden],
-.szkpp-autumn[hidden] {
+.szkpp-summer[hidden] {
   display: none !important;
 }
 

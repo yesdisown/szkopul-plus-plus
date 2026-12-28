@@ -27,7 +27,7 @@
   "content_scripts": [
     {
       "matches": ["https://szkopul.edu.pl/*"],
-      "js": ["src/store.js", "src/virtual.js", "src/snow.js", "src/spring.js", "src/fireworks.js", "src/summer.js", "src/autumn.js", "src/confetti.js", "src/content.js"],
+      "js": ["src/store.js", "src/virtual.js", "src/snow.js", "src/spring.js", "src/fireworks.js", "src/summer.js", "src/content.js"],
       "css": ["src/styles.css"],
       "run_at": "document_start"
     }
