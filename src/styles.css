@@ -126,6 +126,18 @@ footer.footer #szkopul-contact-form-open-div.szkpp-contact-in-footer #szkopul-co
   pointer-events: none;
 }
 
+.szkpp-fireworks {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  pointer-events: none;
+}
+
+.szkpp-fireworks[hidden],
 .szkpp-snow[hidden],
 .szkpp-spring[hidden] {
   display: none !important;
@@ -1390,4 +1402,197 @@ html[data-darkreader-scheme="dark"] .szkpp-virtual-toggle.is-partial {
   .szkpp-virtual-toggle {
     display: none !important;
   }
+}
+
+
+/* =====================================================================
+   New Year's Eve: pitch-black night takeover with fireworks behind the
+   home content. Applies in both light and dark mode.
+   ===================================================================== */
+
+html.szkpp-newyear {
+  color-scheme: dark;
+  --bs-body-bg: #000;
+  --bs-body-color: #e8eaed;
+  --bs-emphasis-color: #fff;
+  --bs-secondary-color: rgba(232, 234, 237, 0.72);
+  --bs-tertiary-color: rgba(232, 234, 237, 0.5);
+  --bs-secondary-bg: #0a0a0c;
+  --bs-tertiary-bg: #101013;
+  --bs-border-color: #202024;
+  --bs-border-color-translucent: rgba(255, 255, 255, 0.1);
+  --bs-card-bg: #050506;
+  --bs-card-cap-bg: rgba(255, 255, 255, 0.025);
+  --bs-link-color: #9fc3ff;
+  --bs-link-hover-color: #cfe0ff;
+  --bs-dropdown-bg: #08080a;
+  --bs-dropdown-link-color: #e8eaed;
+  --bs-dropdown-link-hover-bg: #17171b;
+  --bs-dropdown-border-color: #202024;
+  background: #000 !important;
+  color: #e8eaed !important;
+}
+
+html.szkpp-newyear body.szkpp-home-page {
+  background: #000 !important;
+}
+
+html.szkpp-newyear .wrapper {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+}
+
+html.szkpp-newyear .szkpp-home-container,
+html.szkpp-newyear .szkpp-home,
+html.szkpp-newyear .szkpp-grid,
+html.szkpp-newyear .szkpp-center {
+  background: transparent !important;
+}
+
+html.szkpp-newyear .oioioi-navbar {
+  background: #000 !important;
+  border-bottom: 1px solid #141416;
+  color: #d5d8de !important;
+}
+
+html.szkpp-newyear .oioioi-navbar a,
+html.szkpp-newyear .oioioi-navbar .navbar-clock,
+html.szkpp-newyear .oioioi-navbar .oioioi-navbar__brand,
+html.szkpp-newyear .oioioi-navbar .oioioi-navbar__countdown,
+html.szkpp-newyear .oioioi-navbar .oioioi-navbar__extra {
+  color: #d5d8de !important;
+}
+
+html.szkpp-newyear .oioioi-navbar a:hover {
+  color: #fff !important;
+}
+
+html.szkpp-newyear .oioioi-navbar .dropdown-menu {
+  background-color: #08080a !important;
+  border-color: #202024 !important;
+}
+
+html.szkpp-newyear .oioioi-navbar .dropdown-item {
+  color: #e8eaed !important;
+}
+
+html.szkpp-newyear .oioioi-navbar .dropdown-item:hover {
+  background-color: #17171b !important;
+}
+
+html.szkpp-newyear .oioioi-navbar .dropdown-header {
+  background-color: #101013 !important;
+  color: #9aa0aa !important;
+  border-top-color: #242428 !important;
+}
+
+html.szkpp-newyear .szkpp-brand img {
+  filter: invert(1) hue-rotate(180deg) brightness(1.12);
+}
+
+html.szkpp-newyear .szkpp-home .card {
+  background-color: #050506 !important;
+  border-color: #1b1b1f !important;
+  color: #e8eaed !important;
+}
+
+html.szkpp-newyear .szkpp-home .card-header {
+  background-color: rgba(255, 255, 255, 0.02) !important;
+  border-bottom-color: #161619 !important;
+  color: #e8eaed !important;
+}
+
+html.szkpp-newyear .szkpp-home .list-group-item {
+  background-color: transparent !important;
+  border-color: #161619 !important;
+  color: #e8eaed !important;
+}
+
+html.szkpp-newyear .szkpp-search-input {
+  background-color: #070708 !important;
+  border-color: #24242a !important;
+  color: #f1f3f5 !important;
+}
+
+html.szkpp-newyear .szkpp-search-input::placeholder {
+  color: #7f858e !important;
+  opacity: 1;
+}
+
+html.szkpp-newyear .szkpp-search-input:focus {
+  background-color: #08080a !important;
+  border-color: #3a3a44 !important;
+  color: #fff !important;
+  box-shadow: 0 0 0 3px rgba(126, 166, 255, 0.14) !important;
+}
+
+html.szkpp-newyear .szkpp-search-icon,
+html.szkpp-newyear .szkpp-search-kbd {
+  color: #aeb4bd !important;
+}
+
+html.szkpp-newyear .szkpp-search .szkpp-search-panel {
+  background-color: #050506 !important;
+  border-color: #1b1b1f !important;
+}
+
+html.szkpp-newyear .szkpp-cell {
+  background-color: #161b22;
+}
+
+html.szkpp-newyear .szkpp-cell.l1 { background-color: #0e4429; }
+html.szkpp-newyear .szkpp-cell.l2 { background-color: #006d32; }
+html.szkpp-newyear .szkpp-cell.l3 { background-color: #26a641; }
+html.szkpp-newyear .szkpp-cell.l4 { background-color: #39d353; }
+html.szkpp-newyear .szkpp-cell.future { background-color: transparent; }
+
+html.szkpp-newyear .szkpp-sw0 { background-color: #161b22; }
+html.szkpp-newyear .szkpp-sw1 { background-color: #0e4429; }
+html.szkpp-newyear .szkpp-sw2 { background-color: #006d32; }
+html.szkpp-newyear .szkpp-sw3 { background-color: #26a641; }
+html.szkpp-newyear .szkpp-sw4 { background-color: #39d353; }
+
+html.szkpp-newyear .szkpp-home .szkpp-todo-actions {
+  border-top-color: #18181b;
+}
+
+html.szkpp-newyear .szkpp-home .szkpp-todo-action + .szkpp-todo-action {
+  border-left-color: #18181b;
+}
+
+html.szkpp-newyear .szkpp-home .szkpp-todo-action:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.055);
+}
+
+html.szkpp-newyear .szkpp-home .szkpp-todo-action:focus-visible {
+  outline-color: #9fc3ff;
+}
+
+html.szkpp-newyear .szkpp-home .szkpp-todo-item.is-solved .szkpp-todo-status-icon {
+  color: #75b798;
+}
+
+html.szkpp-newyear .szkpp-home .szkpp-todo-item.is-attempted .szkpp-todo-status-icon {
+  color: #e6b566;
+}
+
+html.szkpp-newyear footer.footer {
+  background: #000 !important;
+  border-top: 1px solid #141416;
+  color: #7f858e !important;
+}
+
+html.szkpp-newyear footer.footer .text-muted {
+  color: #6f757d !important;
+}
+
+html.szkpp-newyear footer.footer a {
+  color: #9aa4b2 !important;
+}
+
+html.szkpp-newyear footer.footer #szkopul-contact-form-open {
+  background: #0a0a0c !important;
+  border: 1px solid #242428 !important;
+  color: #d5d8de !important;
 }

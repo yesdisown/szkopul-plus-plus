@@ -798,6 +798,7 @@
           </div>
         </aside>
       </div>
+      <canvas class="szkpp-fireworks" id="szkpp-fireworks" aria-hidden="true" hidden></canvas>
       <canvas class="szkpp-snow" id="szkpp-snow" aria-hidden="true" hidden></canvas>
       <canvas class="szkpp-spring" id="szkpp-spring" aria-hidden="true" hidden></canvas>
     </div>`;
@@ -1108,12 +1109,17 @@
     const snow = snowCanvas && globalThis.SzkopulPPSnow ? globalThis.SzkopulPPSnow.create(snowCanvas) : null;
     const springCanvas = document.getElementById('szkpp-spring');
     const spring = springCanvas && globalThis.SzkopulPPSpring ? globalThis.SzkopulPPSpring.create(springCanvas) : null;
+    const fireworksCanvas = document.getElementById('szkpp-fireworks');
+    const fireworks = fireworksCanvas && globalThis.SzkopulPPFireworks ? globalThis.SzkopulPPFireworks.create(fireworksCanvas) : null;
     let homeElements = (initialSettings && initialSettings.home && initialSettings.home.elements) || SPP.normalizeSettings(initialSettings).home.elements;
     function syncSeasonEffects(elements = homeElements) {
       const enabled = elements.snow !== false;
       const season = SPP.getEffectSeason();
+      const newyear = enabled && season === 'newyear' && !!fireworks;
       if (snow) snow.setEnabled(enabled && season === 'snow');
       if (spring) spring.setEnabled(enabled && season === 'spring');
+      if (fireworks) fireworks.setEnabled(newyear);
+      document.documentElement.classList.toggle('szkpp-newyear', newyear);
     }
     window.setInterval(() => {
       if (!document.hidden) syncSeasonEffects();
