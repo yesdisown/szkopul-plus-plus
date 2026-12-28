@@ -1560,9 +1560,14 @@
       return sorted.find((b) => gap(b) < 14);
     }
 
+    depthAt(col) {
+      const i = clamp(Math.round(col), 0, Math.max(0, this.drift.width - 1));
+      return Math.max(this.drift.depth[i] || 0, this.pile.depth[i] || 0);
+    }
+
     canGrab() {
-      const { pointer, balls, drift } = this;
-      const nearSnow = [-20, 0, 20].some((off) => drift.depthAt(pointer.x + off) > Math.max(1.5, pointer.z - 12));
+      const { pointer, balls } = this;
+      const nearSnow = [-20, 0, 20].some((off) => this.depthAt(pointer.x + off) > Math.max(1.5, pointer.z - 12));
       return !!(balls.near(pointer, 5) ?? balls.pushed) || (pointer.z > -4 && nearSnow);
     }
 
@@ -1619,8 +1624,9 @@
       if (Math.abs(delta.x) < 0.05) return;
       const { pointer, drift, bank, balls } = this;
       const way = Math.sign(delta.x);
-      const depthAt = (off) => this.pile.depth[clamp(Math.round(pointer.x + way * off), 0, drift.width - 1)];
-      const nearSnow = drift.has(pointer.x) && pointer.z > -10 && Math.max(depthAt(12), depthAt(40)) > pointer.z - 22;
+      const depthAt = (off) => this.depthAt(pointer.x + way * off);
+      const snowDepth = Math.max(depthAt(12), depthAt(40));
+      const nearSnow = drift.has(Math.round(pointer.x)) && pointer.z > -10 && snowDepth > Math.max(1.5, pointer.z - 22);
       const blocker = balls.pushed ?? balls.held ?? balls.near(pointer, 30);
       const plantedAhead = balls.all.some((b) => {
         const ahead = (b.x - pointer.x) * way;
