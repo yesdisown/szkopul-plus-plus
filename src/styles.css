@@ -135,6 +135,14 @@ footer.footer #szkopul-contact-form-open-div.szkpp-contact-in-footer #szkopul-co
   z-index: 45;
 }
 
+.szkpp-programmer {
+  z-index: -1;
+}
+
+html.szkpp-programmer-mode .wrapper {
+  z-index: 1;
+}
+
 .szkpp-fireworks[hidden],
 .szkpp-confetti[hidden],
 .szkpp-snow[hidden],

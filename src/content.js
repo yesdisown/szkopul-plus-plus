@@ -1135,6 +1135,7 @@
       if (programmer) programmer.setEnabled(enabled && season === 'programmer');
       if (fireworks) fireworks.setEnabled(newyear);
       document.documentElement.classList.toggle('szkpp-newyear', newyear);
+      document.documentElement.classList.toggle('szkpp-programmer-mode', enabled && season === 'programmer');
     }
     window.setInterval(() => {
       if (!document.hidden) syncSeasonEffects();

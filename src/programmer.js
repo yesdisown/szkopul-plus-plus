@@ -70,7 +70,7 @@
       col.alpha = rand(0.62, 1);
       col.color = pick(isDark ? DARK_TRAIL : LIGHT_TRAIL);
       col.chars = Array.from({ length: col.len }, () => pick(GLYPHS));
-      col.timer = rand(0.15, 0.9);
+      col.tick = rand(0, 0.06);
       col.boost = 1;
       col.seed = Math.floor(Math.random() * 9999);
       col.glitch = 0;
@@ -123,10 +123,16 @@
         col.y += col.speed * col.boost * dt;
         col.glitch *= Math.exp(-dt * (4.5 + col.index % 3));
         if (col.y - col.len * col.cell > vh + 26) resetColumn(col);
-        col.timer -= dt;
-        if (col.timer <= 0) {
-          col.timer = rand(0.12, 0.8);
-          if (col.chars.length) col.chars[randInt(0, col.chars.length - 1)] = pick(GLYPHS);
+        col.tick -= dt;
+        if (col.tick <= 0) {
+          col.tick = rand(0.045, 0.105);
+          if (col.chars.length) {
+            col.chars[0] = pick(GLYPHS);
+            const changes = randInt(1, 3);
+            for (let k = 0; k < changes; k++) {
+              col.chars[randInt(1, col.chars.length - 1)] = pick(GLYPHS);
+            }
+          }
         }
       }
 
@@ -284,7 +290,7 @@
         if (Math.abs(col.x - x) < 110) {
           col.glitch = Math.max(col.glitch, 0.9);
           col.boost = Math.max(col.boost, 1.75);
-          col.timer = Math.min(col.timer, 0.04);
+          col.tick = Math.min(col.tick, 0.02);
         }
       }
     }
