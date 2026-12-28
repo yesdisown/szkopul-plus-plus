@@ -83,8 +83,11 @@
     const next = SPP.normalizeSettings(value);
     const prev = currentSettings;
     currentSettings = next;
+    if (prev && prev.features.opsec !== next.features.opsec) {
+      window.location.reload();
+      return;
+    }
     applyResultVisibility(next);
-    applyOpsec(next);
     if (!prev) return;
     if (IS_HOME) {
       if (prev.home.enabled !== next.home.enabled) {
@@ -206,62 +209,61 @@
      Opsec mode: mask own username and avatar (streamer mode)
      ===================================================================== */
 
+  const OPSEC_USERNAME = '[username]';
   let opsecEnabled = false;
   let opsecObserver = null;
   let opsecScheduled = false;
-  const opsecAttrChanges = [];
-  let opsecTitleOriginal = '';
-  let opsecTitleMaskedValue = '';
-  let opsecTitleMasked = false;
+  let opsecUsername = '';
+  let opsecMaskedTitle = '';
 
-  function getOpsecUsername() {
+  function readOpsecUsername() {
     const el = document.querySelector('.oioioi-navbar__user .username');
     const name = el ? clean(el.textContent) : '';
-    if (!name || name === 'Zaloguj się' || name === 'Log in') return '';
+    if (!name || name === OPSEC_USERNAME || name === 'Zaloguj się' || name === 'Log in') return '';
     return name;
   }
 
-  function syncOpsecTitle(username) {
+  function ensureOpsecUsername() {
+    if (!opsecUsername) opsecUsername = readOpsecUsername();
+    return opsecUsername;
+  }
+
+  function maskOpsecTitle(username) {
     const title = document.title || '';
-    if (title.includes(username)) {
-      opsecTitleOriginal = title;
-      opsecTitleMaskedValue = title.split(username).join('???');
-      opsecTitleMasked = true;
-      document.title = opsecTitleMaskedValue;
-    } else if (opsecTitleMasked && title !== opsecTitleMaskedValue) {
-      opsecTitleMasked = false;
-      opsecTitleOriginal = '';
-      opsecTitleMaskedValue = '';
+    if (opsecMaskedTitle && title === opsecMaskedTitle) return;
+    if (!title.includes(username)) {
+      opsecMaskedTitle = '';
+      return;
     }
+    opsecMaskedTitle = title.split(username).join(OPSEC_USERNAME);
+    document.title = opsecMaskedTitle;
   }
 
-  function restoreOpsecTitle() {
-    if (opsecTitleMasked && opsecTitleOriginal) document.title = opsecTitleOriginal;
-    opsecTitleMasked = false;
-    opsecTitleOriginal = '';
-    opsecTitleMaskedValue = '';
-  }
-
-  function maskOpsecAttr(el, attr, username) {
-    if (el.getAttribute(attr) !== username) return;
-    opsecAttrChanges.push({ el, attr, original: username });
-    el.setAttribute(attr, '???');
+  function maskOpsecText(el, username) {
+    if (clean(el.textContent) !== username) return;
+    el.textContent = OPSEC_USERNAME;
+    if (el.getAttribute('title') === username) el.setAttribute('title', OPSEC_USERNAME);
   }
 
   function markOpsecDom() {
     if (!opsecEnabled) return;
-    const username = getOpsecUsername();
+    const username = ensureOpsecUsername();
     if (!username) return;
 
-    for (const el of document.querySelectorAll('.username, td.user-cell')) {
-      if (clean(el.textContent) !== username) continue;
-      el.classList.add('szkpp-opsec-user');
-      maskOpsecAttr(el, 'title', username);
-    }
+    for (const el of document.querySelectorAll('.username, td.user-cell')) maskOpsecText(el, username);
     for (const el of document.querySelectorAll('[data-username]')) {
-      maskOpsecAttr(el, 'data-username', username);
+      if (el.getAttribute('data-username') === username) el.setAttribute('data-username', OPSEC_USERNAME);
     }
-    syncOpsecTitle(username);
+    for (const img of document.querySelectorAll('.oioioi-navbar__user img.navbar-avatar')) {
+      const prev = img.previousElementSibling;
+      if (!prev || !prev.classList.contains('szkpp-opsec-default-icon')) {
+        const icon = document.createElement('i');
+        icon.className = 'fa-solid fa-user szkpp-opsec-default-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        img.before(icon);
+      }
+    }
+    maskOpsecTitle(username);
   }
 
   function scheduleOpsecMark() {
@@ -280,16 +282,6 @@
     }
   }
 
-  function restoreOpsec() {
-    stopOpsecObserver();
-    document.querySelectorAll('.szkpp-opsec-user').forEach((el) => el.classList.remove('szkpp-opsec-user'));
-    for (const change of opsecAttrChanges) {
-      if (change.el.getAttribute(change.attr) === '???') change.el.setAttribute(change.attr, change.original);
-    }
-    opsecAttrChanges.length = 0;
-    restoreOpsecTitle();
-  }
-
   function applyOpsec(settings) {
     const root = document.documentElement;
     if (!root) return;
@@ -298,7 +290,7 @@
     opsecEnabled = enabled;
     root.classList.toggle('szkpp-opsec', enabled);
     if (!enabled) {
-      restoreOpsec();
+      stopOpsecObserver();
       return;
     }
     markOpsecDom();
@@ -809,6 +801,10 @@
     </div>`;
 
   function getUsername() {
+    if (opsecEnabled) {
+      const masked = ensureOpsecUsername();
+      if (masked) return masked;
+    }
     const el = document.querySelector('.oioioi-navbar__user strong.username');
     return el ? clean(el.textContent) : '';
   }
