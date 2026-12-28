@@ -1,4 +1,4 @@
-# szkopul++
+# szkopuł++
 
 Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 
