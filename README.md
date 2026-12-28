@@ -9,7 +9,6 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 - Ilość osób które rozwiązały dane zadanie w konkursie (liczone na podstawie rankingu)
 - Ukrywanie wyników punktowych zadań
 - Jebana heatmapa 🔥🔥🔥🔥🔥
-- Śnieg na stronie głównej (sezonowo: od 1 grudnia do końca stycznia)
 - Tryb opsecu
 - Konkursy wirtualne
 
