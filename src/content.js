@@ -738,9 +738,9 @@
 
         <section class="szkpp-center" aria-label="Przegląd">
           <div class="szkpp-hero">
-            <a class="szkpp-brand" href="/" aria-label="Strona główna Szkopuła" draggable="false">
+            <div class="szkpp-brand" aria-label="Szkopuł">
               <img src="/static/szkopul/szkopul-logo-5.svg" alt="Szkopuł" draggable="false">
-            </a>
+            </div>
             <div class="szkpp-search" id="szkpp-search">
               <span class="szkpp-search-icon">${SEARCH_ICON}</span>
               <input class="form-control szkpp-search-input" id="szkpp-search-input" type="search"
