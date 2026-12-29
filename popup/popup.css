@@ -241,6 +241,19 @@ body {
   display: none !important;
 }
 
+/* Opsec settings */
+.opsec-sticker {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+}
+
+.opsec-sticker img {
+  display: block;
+  width: 160px;
+  height: 160px;
+}
+
 /* Virtual contest */
 .virtual-entry {
   display: flex;

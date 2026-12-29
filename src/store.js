@@ -29,6 +29,7 @@
       todoButtons: true,
       solveCounts: true,
       opsec: false,
+      tejtex: false,
       blackDark: true,
     },
     results: {
@@ -57,6 +58,7 @@
         todoButtons: features.todoButtons !== false,
         solveCounts: features.solveCounts !== false,
         opsec: features.opsec === true,
+        tejtex: features.tejtex === true,
         blackDark: features.blackDark !== false,
       },
       results: {

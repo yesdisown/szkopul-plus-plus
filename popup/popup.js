@@ -18,17 +18,21 @@
 
   const mainView = $('main-view');
   const settingsView = $('home-settings-view');
+  const opsecView = $('opsec-settings-view');
   const virtualView = $('virtual-view');
   const homeEnabled = $('home-enabled');
   const featureTodoButtons = $('feature-todo-buttons');
   const featureSolveCounts = $('feature-solve-counts');
   const featureOpsec = $('feature-opsec');
+  const opsecTejtex = $('opsec-tejtex');
   const featureBlackDark = $('feature-black-dark');
   const resultsTaskResults = $('results-task-results');
   const resultsSubmissionResults = $('results-submission-results');
   const resultsInitialResults = $('results-initial-results');
   const homeSettingsBtn = $('home-settings-btn');
+  const opsecSettingsBtn = $('opsec-settings-btn');
   const backBtn = $('back-btn');
+  const opsecBackBtn = $('opsec-back-btn');
   const virtualOpen = $('virtual-open');
   const virtualBackBtn = $('virtual-back-btn');
   const virtualEntryStatus = $('virtual-entry-status');
@@ -77,6 +81,7 @@
     featureTodoButtons.checked = settings.features.todoButtons;
     featureSolveCounts.checked = settings.features.solveCounts;
     featureOpsec.checked = settings.features.opsec === true;
+    opsecTejtex.checked = settings.features.tejtex === true;
     featureBlackDark.checked = settings.features.blackDark !== false;
     resultsTaskResults.checked = settings.results.showTaskResults;
     resultsSubmissionResults.checked = settings.results.showSubmissionResults;
@@ -99,14 +104,18 @@
   function showView(view) {
     mainView.hidden = view !== 'main';
     settingsView.hidden = view !== 'home';
+    opsecView.hidden = view !== 'opsec';
     virtualView.hidden = view !== 'virtual';
     if (view === 'home') backBtn.focus();
+    else if (view === 'opsec') opsecBackBtn.focus();
     else if (view === 'virtual') virtualBackBtn.focus();
     else homeSettingsBtn.focus();
   }
 
   homeSettingsBtn.addEventListener('click', () => showView('home'));
   backBtn.addEventListener('click', () => showView('main'));
+  opsecSettingsBtn.addEventListener('click', () => showView('opsec'));
+  opsecBackBtn.addEventListener('click', () => showView('main'));
   virtualOpen.addEventListener('click', () => showView('virtual'));
   virtualBackBtn.addEventListener('click', () => showView('main'));
 
@@ -127,6 +136,11 @@
 
   featureOpsec.addEventListener('change', () => {
     settings.features.opsec = featureOpsec.checked;
+    persist();
+  });
+
+  opsecTejtex.addEventListener('change', () => {
+    settings.features.tejtex = opsecTejtex.checked;
     persist();
   });
 

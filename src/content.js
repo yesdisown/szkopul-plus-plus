@@ -91,6 +91,7 @@
       window.location.reload();
       return;
     }
+    applyOpsec(next);
     applyResultVisibility(next);
     applyBlackDark(next);
     if (!prev) return;
@@ -215,6 +216,8 @@
      ===================================================================== */
 
   const OPSEC_USERNAME = '[username]';
+  const OPSEC_TEJTEK_USERNAME = 'tejtex';
+  let opsecPlaceholder = OPSEC_USERNAME;
   let opsecEnabled = false;
   let opsecObserver = null;
   let opsecScheduled = false;
@@ -224,7 +227,16 @@
   function readOpsecUsername() {
     const el = document.querySelector('.oioioi-navbar__user .username');
     const name = el ? clean(el.textContent) : '';
-    if (!name || name === OPSEC_USERNAME || name === 'Zaloguj się' || name === 'Log in') return '';
+    if (
+      !name ||
+      name === opsecPlaceholder ||
+      name === OPSEC_USERNAME ||
+      name === OPSEC_TEJTEK_USERNAME ||
+      name === 'Zaloguj się' ||
+      name === 'Log in'
+    ) {
+      return '';
+    }
     return name;
   }
 
@@ -240,14 +252,28 @@
       opsecMaskedTitle = '';
       return;
     }
-    opsecMaskedTitle = title.split(username).join(OPSEC_USERNAME);
+    opsecMaskedTitle = title.split(username).join(opsecPlaceholder);
     document.title = opsecMaskedTitle;
   }
 
   function maskOpsecText(el, username) {
     if (clean(el.textContent) !== username) return;
-    el.textContent = OPSEC_USERNAME;
-    if (el.getAttribute('title') === username) el.setAttribute('title', OPSEC_USERNAME);
+    el.textContent = opsecPlaceholder;
+    if (el.getAttribute('title') === username) el.setAttribute('title', opsecPlaceholder);
+  }
+
+  function remaskOpsecDom(oldValue, newValue) {
+    for (const el of document.querySelectorAll('.username, td.user-cell')) {
+      if (clean(el.textContent) === oldValue) el.textContent = newValue;
+      if (el.getAttribute('title') === oldValue) el.setAttribute('title', newValue);
+    }
+    for (const el of document.querySelectorAll('[data-username]')) {
+      if (el.getAttribute('data-username') === oldValue) el.setAttribute('data-username', newValue);
+    }
+    if (document.title.includes(oldValue)) {
+      document.title = document.title.split(oldValue).join(newValue);
+    }
+    if (opsecMaskedTitle) opsecMaskedTitle = opsecMaskedTitle.split(oldValue).join(newValue);
   }
 
   function markOpsecDom() {
@@ -257,7 +283,7 @@
 
     for (const el of document.querySelectorAll('.username, td.user-cell')) maskOpsecText(el, username);
     for (const el of document.querySelectorAll('[data-username]')) {
-      if (el.getAttribute('data-username') === username) el.setAttribute('data-username', OPSEC_USERNAME);
+      if (el.getAttribute('data-username') === username) el.setAttribute('data-username', opsecPlaceholder);
     }
     for (const img of document.querySelectorAll('.oioioi-navbar__user img.navbar-avatar')) {
       const prev = img.previousElementSibling;
@@ -292,6 +318,12 @@
     if (!root) return;
     const normalized = settings && settings.features ? settings : SPP.normalizeSettings(settings);
     const enabled = normalized.features.opsec === true;
+    const placeholder = normalized.features.tejtex === true ? OPSEC_TEJTEK_USERNAME : OPSEC_USERNAME;
+    if (placeholder !== opsecPlaceholder) {
+      const previous = opsecPlaceholder;
+      opsecPlaceholder = placeholder;
+      remaskOpsecDom(previous, placeholder);
+    }
     opsecEnabled = enabled;
     root.classList.toggle('szkpp-opsec', enabled);
     if (!enabled) {
