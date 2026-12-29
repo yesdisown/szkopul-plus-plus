@@ -1115,17 +1115,17 @@ tr.szkpp-focused-task {
    stylesheet (Dark Reader sets data-darkreader-scheme on <html>).
    ===================================================================== */
 
-html[data-darkreader-scheme="dark"] .szkpp-cell { background-color: #2d333b; }
-html[data-darkreader-scheme="dark"] .szkpp-cell.l1 { background-color: #0e4429; }
-html[data-darkreader-scheme="dark"] .szkpp-cell.l2 { background-color: #006d32; }
-html[data-darkreader-scheme="dark"] .szkpp-cell.l3 { background-color: #26a641; }
-html[data-darkreader-scheme="dark"] .szkpp-cell.l4 { background-color: #39d353; }
+html[data-darkreader-scheme="dark"] .szkpp-cell { background-color: #1f242b; }
+html[data-darkreader-scheme="dark"] .szkpp-cell.l1 { background-color: #0f6b38; }
+html[data-darkreader-scheme="dark"] .szkpp-cell.l2 { background-color: #16a34a; }
+html[data-darkreader-scheme="dark"] .szkpp-cell.l3 { background-color: #24c465; }
+html[data-darkreader-scheme="dark"] .szkpp-cell.l4 { background-color: #5de895; }
 html[data-darkreader-scheme="dark"] .szkpp-cell.future { background-color: transparent; }
-html[data-darkreader-scheme="dark"] .szkpp-sw0 { background-color: #2d333b; }
-html[data-darkreader-scheme="dark"] .szkpp-sw1 { background-color: #0e4429; }
-html[data-darkreader-scheme="dark"] .szkpp-sw2 { background-color: #006d32; }
-html[data-darkreader-scheme="dark"] .szkpp-sw3 { background-color: #26a641; }
-html[data-darkreader-scheme="dark"] .szkpp-sw4 { background-color: #39d353; }
+html[data-darkreader-scheme="dark"] .szkpp-sw0 { background-color: #1f242b; }
+html[data-darkreader-scheme="dark"] .szkpp-sw1 { background-color: #0f6b38; }
+html[data-darkreader-scheme="dark"] .szkpp-sw2 { background-color: #16a34a; }
+html[data-darkreader-scheme="dark"] .szkpp-sw3 { background-color: #24c465; }
+html[data-darkreader-scheme="dark"] .szkpp-sw4 { background-color: #5de895; }
 html[data-darkreader-scheme="dark"] .szkpp-home .szkpp-todo-actions { border-top-color: #383d3f; }
 html[data-darkreader-scheme="dark"] .szkpp-home .szkpp-todo-action + .szkpp-todo-action { border-left-color: #383d3f; }
 html[data-darkreader-scheme="dark"] .szkpp-home .szkpp-todo-action:hover:not(:disabled) { background-color: rgba(255, 255, 255, 0.06); }
@@ -1527,20 +1527,20 @@ html.szkpp-newyear .szkpp-search .szkpp-search-panel {
 }
 
 html.szkpp-newyear .szkpp-cell {
-  background-color: #161b22;
+  background-color: #1f242b;
 }
 
-html.szkpp-newyear .szkpp-cell.l1 { background-color: #0e4429; }
-html.szkpp-newyear .szkpp-cell.l2 { background-color: #006d32; }
-html.szkpp-newyear .szkpp-cell.l3 { background-color: #26a641; }
-html.szkpp-newyear .szkpp-cell.l4 { background-color: #39d353; }
+html.szkpp-newyear .szkpp-cell.l1 { background-color: #0f6b38; }
+html.szkpp-newyear .szkpp-cell.l2 { background-color: #16a34a; }
+html.szkpp-newyear .szkpp-cell.l3 { background-color: #24c465; }
+html.szkpp-newyear .szkpp-cell.l4 { background-color: #5de895; }
 html.szkpp-newyear .szkpp-cell.future { background-color: transparent; }
 
-html.szkpp-newyear .szkpp-sw0 { background-color: #161b22; }
-html.szkpp-newyear .szkpp-sw1 { background-color: #0e4429; }
-html.szkpp-newyear .szkpp-sw2 { background-color: #006d32; }
-html.szkpp-newyear .szkpp-sw3 { background-color: #26a641; }
-html.szkpp-newyear .szkpp-sw4 { background-color: #39d353; }
+html.szkpp-newyear .szkpp-sw0 { background-color: #1f242b; }
+html.szkpp-newyear .szkpp-sw1 { background-color: #0f6b38; }
+html.szkpp-newyear .szkpp-sw2 { background-color: #16a34a; }
+html.szkpp-newyear .szkpp-sw3 { background-color: #24c465; }
+html.szkpp-newyear .szkpp-sw4 { background-color: #5de895; }
 
 html.szkpp-newyear .szkpp-home .szkpp-todo-actions {
   border-top-color: #18181b;

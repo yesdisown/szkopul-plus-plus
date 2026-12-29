@@ -70,7 +70,7 @@
   const taskMeta = new Map();
   const heatCells = new Map();
   const FULL_REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
-  const ACTIVITY_VERSION = 4;
+  const ACTIVITY_VERSION = 5;
   const SOLVE_STATS_MAX_CONTESTS = 40;
   const SOLVE_STATS_AUTO_REFRESH_MS = 5000;
   const MAX_RANKING_PAGES = 60;
@@ -966,8 +966,11 @@
       }
       day.subs++;
       if (entry.s) {
-        const prev = firstSolved.get(entry.t);
-        if (!prev || entry.d < prev) firstSolved.set(entry.t, entry.d);
+        const code = String(entry.c || '').trim().toLowerCase();
+        const contest = String(entry.cs || '').trim().toLowerCase();
+        const key = contest && code ? 'c:' + contest + ':' + code : 't:' + cleanTaskTitle(entry.t || '').toLowerCase();
+        const prev = firstSolved.get(key);
+        if (!prev || entry.d < prev) firstSolved.set(key, entry.d);
       }
     }
     for (const day of firstSolved.values()) byDay.get(day).solved++;
