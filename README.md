@@ -52,7 +52,7 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 
 ### Firefox
 
-- Wymaga Firefoksa 109+ (content scripts w Manifest V3). Używa `browser.*`, jeśli jest dostępne, w przeciwnym razie `chrome.*`.
+- Wymaga Firefoksa 140+ (Manifest V3 + data collection permissions). Używa `browser.*`, jeśli jest dostępne, w przeciwnym razie `chrome.*`.
 - Instalacja tymczasowa: otwórz `about:debugging#/runtime/this-firefox`, kliknij **Load Temporary Add-on** i wybierz `manifest.json`.
 - Instalacja na stałe: spakuj katalog jako `.xpi` i zainstaluj.
 
