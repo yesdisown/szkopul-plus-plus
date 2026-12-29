@@ -12,6 +12,10 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 - Tryb opsecu
 - Konkursy wirtualne
 
+## Podziękowania
+
+Projekt był inspirowany i częściowo oparty na [Szkopuł Utils](https://github.com/AdamDuda1/szkopul-utils) autorstwa [Adama Dudy](https://github.com/AdamDuda1).
+
 ## Podgląd
 
 ### Strona główna
