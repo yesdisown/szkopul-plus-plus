@@ -12,10 +12,6 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 - Tryb opsecu
 - Konkursy wirtualne
 
-## Podziękowania
-
-Projekt był inspirowany i częściowo oparty na [Szkopuł Utils](https://github.com/AdamDuda1/szkopul-utils) autorstwa [Adama Dudy](https://github.com/AdamDuda1).
-
 ## Podgląd
 
 ### Strona główna
@@ -59,3 +55,7 @@ Projekt był inspirowany i częściowo oparty na [Szkopuł Utils](https://github
 - Wymaga Firefoksa 109+ (content scripts w Manifest V3). Używa `browser.*`, jeśli jest dostępne, w przeciwnym razie `chrome.*`.
 - Instalacja tymczasowa: otwórz `about:debugging#/runtime/this-firefox`, kliknij **Load Temporary Add-on** i wybierz `manifest.json`.
 - Instalacja na stałe: spakuj katalog jako `.xpi` i zainstaluj.
+
+## Podziękowania
+
+Projekt był inspirowany i częściowo oparty na [Szkopuł Utils](https://github.com/AdamDuda1/szkopul-utils) autorstwa [Adama Dudy](https://github.com/AdamDuda1).
