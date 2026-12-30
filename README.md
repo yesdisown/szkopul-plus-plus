@@ -5,7 +5,7 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 ## Funkcje:
 
 - Odświeżona strona główna
-- Nowy widok zadania z panelem: przykłady wyciągane z treści lub PDF-a, wysyłanie rozwiązań
+- Nowy widok zadania z panelem: przykłady wyciągane z treści lub PDF-a, wysyłanie rozwiązań i zgłoszenia
 - Lista zadań do zrobienia
 - Ilość osób które rozwiązały dane zadanie w konkursie (liczone na podstawie rankingu)
 - Ukrywanie wyników punktowych zadań

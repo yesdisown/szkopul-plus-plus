@@ -2031,27 +2031,27 @@ body.szkpp-task-contest .szkpp-task-panel {
 .szkpp-task-panel-tabs {
   display: flex;
   flex: none;
+  gap: 2px;
   padding: 0 10px;
   border-bottom: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.125));
 }
 
 .szkpp-task-tab {
   appearance: none;
-  margin-bottom: -1px;
-  padding: 10px 12px 9px;
+  margin: 0 0 -1px;
+  padding: 11px 12px 9px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--bs-secondary-color, #6c757d);
   font: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 1.25;
   cursor: pointer;
 }
 
-.szkpp-task-tab:hover,
-.szkpp-task-tab:focus-visible {
+.szkpp-task-tab:hover {
   color: var(--bs-body-color, #212529);
 }
 
@@ -2534,6 +2534,10 @@ html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-test-title {
   color: #e8eaed;
 }
 
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-task-tab.is-active {
+  border-bottom-color: #9fc3ff;
+}
+
 html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-task-link,
 html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-copy-btn,
 html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-submit-notice a,
@@ -2787,4 +2791,39 @@ html[data-darkreader-scheme="dark"] body.szkpp-task-page .szkpp-task-problemset-
 .szkpp-task-download-pdf[disabled] {
   opacity: 0.35;
   cursor: default;
+}
+
+
+
+
+
+.szkpp-subs {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+
+.szkpp-subs .badge {
+  font-size: 12px;
+}
+
+.szkpp-spinner {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 10%, currentColor 85%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1.4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1.4px));
+  animation: szkpp-spin 0.7s linear infinite;
+}
+
+@keyframes szkpp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.szkpp-sub-timer {
+  font-variant-numeric: tabular-nums;
 }

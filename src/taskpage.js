@@ -1857,16 +1857,20 @@
       <div class="szkpp-task-panel-tabs" role="tablist" aria-label="Funkcje zadania">
         <button type="button" class="szkpp-task-tab is-active" role="tab" aria-selected="true" data-tab="tests">Przykłady</button>
         <button type="button" class="szkpp-task-tab" role="tab" aria-selected="false" data-tab="submit">Wyślij</button>
+        <button type="button" class="szkpp-task-tab" role="tab" aria-selected="false" data-tab="submissions">Zgłoszenia</button>
       </div>
       <div class="szkpp-task-panel-body">
         <section class="szkpp-task-pane" data-pane="tests" role="tabpanel"></section>
         <section class="szkpp-task-pane" data-pane="submit" role="tabpanel" hidden></section>
+        <section class="szkpp-task-pane" data-pane="submissions" role="tabpanel" hidden></section>
       </div>`;
     const tabs = Array.from(panel.querySelectorAll('.szkpp-task-tab'));
     const panes = Array.from(panel.querySelectorAll('.szkpp-task-pane'));
     const testsPane = panel.querySelector('[data-pane="tests"]');
     const submitPane = panel.querySelector('[data-pane="submit"]');
+    const submissionsPane = panel.querySelector('[data-pane="submissions"]');
     let submitSection = null;
+    let submissionsSection = null;
     let currentTab = 'tests';
 
     function showTab(name) {
@@ -1880,6 +1884,7 @@
         pane.hidden = pane.dataset.pane !== name;
       }
       if (name === 'submit' && submitSection) submitSection.ensureLoaded();
+      if (submissionsSection) submissionsSection.setActive(name === 'submissions');
     }
 
     for (const tab of tabs) {
@@ -1984,7 +1989,13 @@
 
     setTestsLoading();
 
-    submitSection = createSubmitSection(ctx, submitPane);
+    submissionsSection = createSubmissionsSection(ctx, submissionsPane);
+    submitSection = createSubmitSection(ctx, submitPane, {
+      onSubmitted: () => {
+        showTab('submissions');
+        submissionsSection.reload();
+      },
+    });
     submitSection.ensureLoaded();
 
     function showSubmitTab() {
@@ -2095,7 +2106,354 @@
     return errors.slice(0, 4);
   }
 
-  function createSubmitSection(ctx, container) {
+  const SUBMISSION_TERMINAL = /^(?:OK(?:\d+)?|INI_(?:OK|ERR)|WA|RE|RV|CE|MLE|TLE|OLE|SE|IGN)$/;
+
+  function submissionTone(token, status) {
+    if (/^OK(?:\d+)?$/.test(token) || /^INI_OK$/.test(token)) return 'ok';
+    if (/^(?:WA|RE|RV|INI_ERR)$/.test(token)) return 'error';
+    if (/^(?:CE|MLE|TLE|OLE)$/.test(token)) return 'warn';
+    if (/^SE$/.test(token)) return 'info';
+    if (/^IGN$/.test(token)) return 'neutral';
+    const norm = normalizeForMatch(status);
+    if (/sprawdzanie:\s*ok\b|zaakcept/.test(norm)) return 'ok';
+    if (/blad|odrzu|wygas|zla odpowiedz|runtime/.test(norm)) return 'error';
+    if (/limit|kompil|przekrocz/.test(norm)) return 'warn';
+    return 'neutral';
+  }
+
+  function scoreBadgeVariant(item) {
+    const raw = String(item.score || '').trim();
+    if (!raw) return 'secondary';
+    const numeric = Number(raw.replace(',', '.'));
+    if (!Number.isFinite(numeric)) return 'secondary';
+    if (numeric <= 0) return 'danger';
+    const token = item.token || '';
+    if (/^OK(?:0|25|50|75)$/.test(token)) return 'warning';
+    if (/^(?:WA|RE|RV|INI_ERR|CE|MLE|TLE|OLE|SE|IGN)$/.test(token)) return 'warning';
+    return 'success';
+  }
+
+  function parseServerDate(value) {
+    if (!value) return NaN;
+    const match = String(value).trim().match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+    if (!match) return NaN;
+    const date = new Date(
+      Number(match[1]),
+      Number(match[2]) - 1,
+      Number(match[3]),
+      Number(match[4]),
+      Number(match[5]),
+      Number(match[6] || 0)
+    );
+    return date.getTime();
+  }
+
+  function formatElapsed(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    if (hours > 0) return hours + ':' + pad(minutes) + ':' + pad(seconds);
+    return minutes + ':' + pad(seconds);
+  }
+
+  function parseTaskSubmissions(doc, ctx) {
+    const rows = Array.from(doc.querySelectorAll('table.submission tbody tr'));
+    let items = [];
+    for (const row of rows) {
+      const statusCell = row.querySelector('[id$="-status"]');
+      if (!statusCell) continue;
+      const linkCell = row.querySelector('[id$="-link"]');
+      const link = (linkCell && linkCell.querySelector('a[href]')) || row.querySelector('[id$="-details-link"] a[href]');
+      let href = '';
+      if (link) {
+        try {
+          href = new URL(link.getAttribute('href'), ORIGIN).href;
+        } catch (err) {
+          href = '';
+        }
+      }
+      const margin = row.querySelector('[id$="-margin"]');
+      const cls = (margin ? margin.className : '') + ' ' + statusCell.className;
+      const tokenMatch = cls.match(/submission--([A-Za-z0-9_?]+)/);
+      const token = tokenMatch ? tokenMatch[1] : '';
+      const status = clean(statusCell.textContent);
+      const normStatus = normalizeForMatch(status);
+      let pending = token ? !SUBMISSION_TERMINAL.test(token) : false;
+      if (/^\?$/.test(status.trim()) || /oczekuj|w kolejce|przetwarz|w trakcie|sprawdzane/.test(normStatus)) {
+        if (!/sprawdzanie:\s*(ok|blad)/.test(normStatus)) pending = true;
+      }
+      const resultPending = pending || token === 'INI_OK';
+      const scoreCell = row.querySelector('[id$="-score"]');
+      const problemCell = row.querySelector('[id$="-problem-instance"], td.col-lg-4');
+      const idMatch =
+        (row.id && row.id.match(/^report(\d+)row$/)) ||
+        (linkCell && linkCell.id && linkCell.id.match(/^submission(\d+)-link$/));
+      items.push({
+        id: idMatch ? idMatch[1] : href || String(items.length),
+        status,
+        token,
+        tone: pending ? 'neutral' : submissionTone(token, status),
+        pending,
+        resultPending,
+        date: clean(linkCell ? linkCell.textContent : ''),
+        href,
+        score: clean(scoreCell ? scoreCell.textContent : ''),
+        problem: clean(problemCell ? problemCell.textContent : ''),
+      });
+    }
+    if (ctx.type === 'contest' && ctx.code) {
+      const code = normalizeForMatch(ctx.code);
+      const title = normalizeForMatch(ctx.title || '');
+      items = items.filter((item) => {
+        const text = normalizeForMatch(item.problem);
+        if (!text) return true;
+        if (code && (text.includes('(' + code + ')') || new RegExp('(?:^|[^a-z0-9])' + escapeRegExp(code) + '(?:$|[^a-z0-9])').test(text))) {
+          return true;
+        }
+        if (title && title.length > 3 && text.includes(title.slice(0, 30))) return true;
+        return false;
+      });
+    }
+    return items;
+  }
+
+  function createSubmissionsSection(ctx, container) {
+    container.innerHTML = '<div class="szkpp-subs"></div>';
+    const listEl = container.querySelector('.szkpp-subs');
+    let loaded = false;
+    let loading = false;
+    let requestId = 0;
+    let loadPromise = null;
+    let active = false;
+    let pollTimer = 0;
+    let tickTimer = 0;
+    let lastSignature = '';
+    const pendingTimers = new Map();
+    const seenAt = new Map();
+
+    function renderMessage(text, onRetry) {
+      listEl.replaceChildren();
+      lastSignature = '';
+      pendingTimers.clear();
+      const p = document.createElement('p');
+      p.className = 'szkpp-task-muted';
+      p.textContent = text;
+      listEl.appendChild(p);
+      if (typeof onRetry === 'function') {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'szkpp-copy-btn';
+        button.textContent = 'Spróbuj ponownie';
+        button.addEventListener('click', onRetry);
+        listEl.appendChild(button);
+      }
+    }
+
+    function itemStartedAt(item) {
+      let started = parseServerDate(item.date);
+      if (!Number.isFinite(started)) started = seenAt.get(item.id);
+      if (!Number.isFinite(started)) started = Date.now();
+      if (!seenAt.has(item.id)) seenAt.set(item.id, started);
+      return started;
+    }
+
+    function updateTimers() {
+      const now = Date.now();
+      for (const entry of pendingTimers.values()) {
+        if (!entry.el.isConnected) continue;
+        entry.el.textContent = formatElapsed(now - entry.startedAt);
+      }
+    }
+
+    function renderItems(items) {
+      pendingTimers.clear();
+      if (!items.length) {
+        renderMessage('Brak zgłoszeń do tego zadania.');
+        return;
+      }
+      listEl.replaceChildren();
+      const variants = { ok: 'success', error: 'danger', warn: 'warning', info: 'info', neutral: 'secondary' };
+      const makeSpinner = () => {
+        const spinner = document.createElement('span');
+        spinner.className = 'szkpp-spinner';
+        spinner.setAttribute('role', 'status');
+        spinner.setAttribute('aria-hidden', 'true');
+        return spinner;
+      };
+      items.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = (index === 0 ? 'pb-2' : 'py-2') + (index < items.length - 1 ? ' border-bottom' : '');
+
+        const when = document.createElement('div');
+        when.className = 'd-flex align-items-center justify-content-between gap-2 mb-1';
+        const date = document.createElement('span');
+        date.className = 'small text-body-secondary';
+        date.textContent = item.date;
+        when.appendChild(date);
+        if (item.resultPending) {
+          const startedAt = itemStartedAt(item);
+          const timer = document.createElement('span');
+          timer.className = 'small text-body-secondary szkpp-sub-timer';
+          timer.title = 'Czas oceniania';
+          timer.textContent = formatElapsed(Date.now() - startedAt);
+          pendingTimers.set(item.id, { el: timer, startedAt });
+          when.appendChild(timer);
+        }
+        row.appendChild(when);
+
+        const line = document.createElement('div');
+        line.className = 'd-flex align-items-center justify-content-between gap-2';
+
+        const status = document.createElement('span');
+        status.className =
+          'badge text-bg-' + (item.pending ? 'secondary' : variants[item.tone] || 'secondary') +
+          ' d-inline-flex align-items-center gap-1';
+        if (item.pending) {
+          status.appendChild(document.createTextNode('Wstępne sprawdzanie:'));
+          status.appendChild(makeSpinner());
+        } else {
+          status.appendChild(document.createTextNode(item.status || '—'));
+        }
+        line.appendChild(status);
+
+        const badge = document.createElement('span');
+        if (item.resultPending) {
+          badge.className = 'badge text-bg-secondary d-inline-flex align-items-center';
+          badge.appendChild(makeSpinner());
+        } else {
+          badge.className = 'badge text-bg-' + scoreBadgeVariant(item);
+          badge.textContent = item.score || '—';
+        }
+        if (item.href) {
+          const link = document.createElement('a');
+          link.href = item.href;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.className = 'text-decoration-none';
+          link.title = 'Zobacz zgłoszenie';
+          link.appendChild(badge);
+          line.appendChild(link);
+        } else {
+          line.appendChild(badge);
+        }
+        row.appendChild(line);
+        listEl.appendChild(row);
+      });
+      updateTimers();
+    }
+
+    function fetchSubmissions(supersede) {
+      if (loading && !supersede) return loadPromise || Promise.resolve();
+      if (!isLoggedIn()) {
+        loaded = true;
+        renderMessage('Zaloguj się, aby zobaczyć zgłoszenia.');
+        listEl.appendChild(makeLink(loginUrl(), 'Zaloguj się', { target: '_blank' }));
+        return Promise.resolve();
+      }
+      const myId = ++requestId;
+      loading = true;
+      if (!loaded) renderMessage('Wczytuję zgłoszenia…');
+      loadPromise = fetch(ctx.submissionsUrl, {
+        credentials: 'same-origin',
+        headers: { Accept: 'text/html' },
+      })
+        .then(async (response) => {
+          if (myId !== requestId) return;
+          const html = await response.text();
+          if (myId !== requestId) return;
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const finalPath = (() => {
+            try {
+              return new URL(response.url).pathname;
+            } catch (err) {
+              return '';
+            }
+          })();
+          if (/\/login\/?$/.test(finalPath) || /zaloguj/i.test(doc.title || '')) {
+            loaded = true;
+            renderMessage('Zaloguj się, aby zobaczyć zgłoszenia.');
+            listEl.appendChild(makeLink(loginUrl(), 'Zaloguj się', { target: '_blank' }));
+            return;
+          }
+          if (!response.ok) throw new Error('http_' + response.status);
+          const items = parseTaskSubmissions(doc, ctx);
+          loaded = true;
+          const signature = items
+            .map((item) =>
+              [item.id, item.status, item.token, item.tone, item.pending ? '1' : '0', item.resultPending ? '1' : '0', item.score, item.date, item.href].join('\u0001')
+            )
+            .join('\u0002');
+          if (signature === lastSignature) {
+            updateTimers();
+            return;
+          }
+          lastSignature = signature;
+          if (!items.length) {
+            renderMessage('Brak zgłoszeń do tego zadania.');
+            return;
+          }
+          pendingTimers.clear();
+          renderItems(items);
+          updateTimers();
+        })
+        .catch((err) => {
+          if (myId !== requestId) return;
+          if (!loaded) {
+            renderMessage('Nie udało się wczytać zgłoszeń.', () => fetchSubmissions(true));
+          }
+        })
+        .finally(() => {
+          if (myId === requestId) {
+            loading = false;
+            loadPromise = null;
+          }
+        });
+      return loadPromise;
+    }
+
+    function poll() {
+      if (!active || document.hidden) return;
+      if (!loading) fetchSubmissions(false);
+    }
+
+    function stopTimers() {
+      if (pollTimer) {
+        window.clearInterval(pollTimer);
+        pollTimer = 0;
+      }
+      if (tickTimer) {
+        window.clearInterval(tickTimer);
+        tickTimer = 0;
+      }
+    }
+
+    function startTimers() {
+      if (!active) return;
+      if (!pollTimer) pollTimer = window.setInterval(poll, 1000);
+      if (!tickTimer) tickTimer = window.setInterval(updateTimers, 500);
+    }
+
+    return {
+      ensureLoaded: () => (loaded ? Promise.resolve() : fetchSubmissions(false)),
+      reload: () => fetchSubmissions(true),
+      setActive: (value) => {
+        active = !!value;
+        if (active) {
+          if (!loaded) fetchSubmissions(false);
+          else if (!loading) fetchSubmissions(false);
+          startTimers();
+          updateTimers();
+        } else {
+          stopTimers();
+        }
+      },
+    };
+  }
+
+  function createSubmitSection(ctx, container, options) {
+    const onSubmitted = options && typeof options.onSubmitted === 'function' ? options.onSubmitted : null;
     container.innerHTML = `
       <div class="szkpp-submit">
         <div class="szkpp-submit-notice" hidden></div>
@@ -2362,26 +2720,12 @@
         } else if (errors.length) {
           setStatus(errors.join(' '), 'error');
         } else if (response.ok && (response.redirected || !formStillThere)) {
-          const requestUrl = new URL(config.action, location.href).href;
-          const successUrl = finalUrl && finalUrl !== requestUrl ? finalUrl : ctx.submissionsUrl || ctx.nativeSubmitUrl;
-          const isSubmissionsLink = (() => {
-            try {
-              const url = new URL(successUrl);
-              return /\/submissions\/?$/.test(url.pathname) || url.searchParams.get('key') === 'submissions';
-            } catch (err) {
-              return false;
-            }
-          })();
-          const label = isSubmissionsLink ? 'Zobacz zgłoszenia' : 'Zobacz zgłoszenie';
           statusEl.replaceChildren();
           statusEl.className = 'szkpp-submit-status is-ok';
           const span = document.createElement('span');
           span.textContent = 'Wysłano rozwiązanie.';
           statusEl.appendChild(span);
-          if (successUrl) {
-            statusEl.appendChild(document.createTextNode(' '));
-            statusEl.appendChild(appendStatusLink(successUrl, label));
-          }
+          if (onSubmitted) onSubmitted();
         } else {
           setStatus('Nie udało się wysłać rozwiązania.', 'error', ctx.nativeSubmitUrl, 'Otwórz stronę wysyłania');
         }
