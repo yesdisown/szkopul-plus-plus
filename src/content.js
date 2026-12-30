@@ -1555,6 +1555,7 @@
     }
 
     function renderContests() {
+      const scrollTop = contestList.scrollTop;
       const rows = contestRows();
       contestList.textContent = '';
 
@@ -1590,6 +1591,7 @@
       if (state.contestsLoaded && !state.contests.length) {
         contestList.append(listMessage('Nie udało się wczytać konkursów.'));
       }
+      contestList.scrollTop = scrollTop;
     }
 
     async function togglePin(slug) {
@@ -1611,30 +1613,52 @@
       await persist('pins', state.pins);
     }
 
+    function addContestRows(doc, list, seen) {
+      let added = 0;
+      for (const tr of doc.querySelectorAll('table tbody tr')) {
+        const a = tr.querySelector('a.fill-clickable[href^="/c/"]') || tr.querySelector('a[href^="/c/"]');
+        if (!a) continue;
+        const href = (a.getAttribute('href') || '').trim();
+        const m = href.match(/^\/c\/([^/]+)\/?$/);
+        if (!m) continue;
+        const slug = decodeURIComponent(m[1]);
+        if (seen.has(slug)) continue;
+        const name = clean(a.textContent);
+        if (!name) continue;
+        seen.add(slug);
+        list.push({ slug, name, url: '/c/' + slug + '/', archived: !!tr.querySelector('.badge') });
+        added++;
+      }
+      return added;
+    }
+
+    function hasNextContestPage(doc, page) {
+      for (const a of doc.querySelectorAll('.pagination a[href]')) {
+        const m = (a.getAttribute('href') || '').match(/[?&]page=(\d+)/);
+        if (m && Number(m[1]) > page) return true;
+      }
+      return false;
+    }
+
     async function loadContests() {
       let list = null;
       try {
-        const res = await fetch('/contest/', { credentials: 'same-origin', headers: { Accept: 'text/html' } });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const html = await res.text();
-        const doc = new DOMParser().parseFromString(html, 'text/html');
         list = [];
         const seen = new Set();
-        for (const tr of doc.querySelectorAll('table tbody tr')) {
-          const a = tr.querySelector('a.fill-clickable[href^="/c/"]') || tr.querySelector('a[href^="/c/"]');
-          if (!a) continue;
-          const href = (a.getAttribute('href') || '').trim();
-          const m = href.match(/^\/c\/([^/]+)\/?$/);
-          if (!m) continue;
-          const slug = decodeURIComponent(m[1]);
-          if (seen.has(slug)) continue;
-          const name = clean(a.textContent);
-          if (!name) continue;
-          seen.add(slug);
-          list.push({ slug, name, url: '/c/' + slug + '/', archived: !!tr.querySelector('.badge') });
+        const maxPages = 100;
+        for (let page = 1; page <= maxPages; page++) {
+          const url = page === 1 ? '/contest/' : '/contest/?page=' + page;
+          const res = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'text/html' } });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const html = await res.text();
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const added = addContestRows(doc, list, seen);
+          if (page > 1 && added === 0) break;
+          if (!hasNextContestPage(doc, page)) break;
         }
       } catch (err) {
         console.warn('[szkopul++] failed to load contest list', err);
+        list = null;
       }
 
       if (list) {

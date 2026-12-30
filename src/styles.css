@@ -283,7 +283,6 @@ html.szkpp-snow-dragging * {
 }
 
 .szkpp-home .szkpp-contest-item:hover .szkpp-pin,
-.szkpp-home .szkpp-contest-item:focus-within .szkpp-pin,
 .szkpp-home .szkpp-contest-item.is-pinned .szkpp-pin {
   opacity: 0.85;
 }
@@ -805,7 +804,6 @@ html[data-darkreader-scheme="dark"] .szkpp-brand img {
   .szkpp-center { gap: 32px; }
   .szkpp-brand img { height: 184px; }
   .szkpp-card { height: auto; }
-  .szkpp-card .szkpp-contest-list { max-height: 420px; }
 }
 
 @media (max-width: 900px) {
@@ -863,7 +861,6 @@ html[data-darkreader-scheme="dark"] .szkpp-brand img {
   .szkpp-search .szkpp-search-input { padding-right: 12px; }
   .szkpp-brand img { height: clamp(64px, 26vw, 104px); }
   .szkpp-hm-foot { flex-direction: column; align-items: flex-start; gap: 8px; }
-  .szkpp-card .szkpp-contest-list { max-height: 50vh; }
 }
 
 /* =====================================================================
