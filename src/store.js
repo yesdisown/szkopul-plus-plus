@@ -2,7 +2,17 @@
 (function () {
   'use strict';
 
-  const api = globalThis.browser && globalThis.browser.storage ? globalThis.browser : globalThis.chrome;
+  const runtimeApi = globalThis.browser && globalThis.browser.runtime ? globalThis.browser : globalThis.chrome;
+
+  function storageLocal() {
+    if (globalThis.browser && globalThis.browser.storage) return globalThis.browser.storage.local;
+    return globalThis.chrome.storage.local;
+  }
+
+  function storageOnChanged() {
+    if (globalThis.browser && globalThis.browser.storage) return globalThis.browser.storage.onChanged;
+    return globalThis.chrome.storage.onChanged;
+  }
   const KEYS = {
     pins: 'szkpp.pins',
     todo: 'szkpp.todo',
@@ -79,7 +89,7 @@
 
   function isContextValid() {
     try {
-      return !!(api && api.runtime && api.runtime.id);
+      return !!(runtimeApi && runtimeApi.runtime && runtimeApi.runtime.id);
     } catch (err) {
       return false;
     }
@@ -114,7 +124,7 @@
     if (!isContextValid()) return fallback;
     try {
       const key = KEYS[name] || name;
-      const data = await api.storage.local.get(key);
+      const data = await storageLocal().get(key);
       const value = data[key];
       return value === undefined ? fallback : value;
     } catch (err) {
@@ -127,7 +137,7 @@
     if (!isContextValid()) return false;
     try {
       const key = KEYS[name] || name;
-      await api.storage.local.set({ [key]: value });
+      await storageLocal().set({ [key]: value });
       return true;
     } catch (err) {
       if (isInvalidatedError(err) || !isContextValid()) return false;
@@ -152,7 +162,7 @@
   }
 
   function onChange(callback) {
-    api.storage.onChanged.addListener((changes, area) => {
+    storageOnChanged().addListener((changes, area) => {
       if (!isContextValid() || area !== 'local') return;
       for (const [name, key] of Object.entries(KEYS)) {
         if (key in changes) callback(name, changes[key].newValue === undefined ? [] : changes[key].newValue);
