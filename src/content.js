@@ -8,6 +8,8 @@
   if (document.contentType === 'application/pdf') return;
 
   const IS_HOME = location.pathname === '/';
+  const IS_CONTEST_TASK_QUERY =
+    /^\/c\/[^/]+\/p\/?$/.test(location.pathname) && new URLSearchParams(location.search).has('task');
   const settingsPromise = SPP.readSettings().catch(() => SPP.normalizeSettings(null));
   const virtualPromise = SPP.read('virtual', null).catch(() => null);
   let currentSettings = null;
@@ -141,7 +143,7 @@
 
   function todoHref(item) {
     if (item.contestSlug && item.code) {
-      return '/c/' + encodeURIComponent(item.contestSlug) + '/p/#' + encodeURIComponent(item.code);
+      return '/c/' + encodeURIComponent(item.contestSlug) + '/p/' + encodeURIComponent(item.code) + '/';
     }
     return item.url || null;
   }
@@ -2382,18 +2384,18 @@
     SPP.read('todo')
       .then((todo) => {
         state.todo = todo.filter(isTaskTodoItem);
-        if (todoButtons) {
+        if (todoButtons && !IS_CONTEST_TASK_QUERY) {
           injectTableButtons(features);
           injectProblemButton();
           updateAllTaskButtons();
         }
-        if (features.solveCounts !== false && getContestProblemsId()) {
+        if (features.solveCounts !== false && getContestProblemsId() && !IS_CONTEST_TASK_QUERY) {
           injectSolveCounts().catch((err) => {
             if (!SPP.isInvalidatedError(err)) console.warn('[szkopul++] solve counts failed', err);
           });
         }
         markProblemsetResultCells();
-        focusTaskFromHash();
+        if (!IS_CONTEST_TASK_QUERY) focusTaskFromHash();
       })
       .catch((err) => console.warn('[szkopul++] init failed', err));
 
@@ -2423,7 +2425,7 @@
     applyResultVisibility(settings);
     applyOpsec(settings);
     applyBlackDark(settings);
-    if (!IS_HOME) injectVirtualIcons();
+    if (!IS_HOME && !IS_CONTEST_TASK_QUERY) injectVirtualIcons();
     syncVirtualUi();
     fixContactButton();
     if (IS_HOME) {

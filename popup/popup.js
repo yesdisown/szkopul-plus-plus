@@ -19,9 +19,14 @@
   const mainView = $('main-view');
   const settingsView = $('home-settings-view');
   const opsecView = $('opsec-settings-view');
+  const taskView = $('task-settings-view');
   const virtualView = $('virtual-view');
   const homeEnabled = $('home-enabled');
   const featureTodoButtons = $('feature-todo-buttons');
+  const featureTaskPage = $('feature-task-page');
+  const featureTaskNativePdf = $('feature-task-native-pdf');
+  const featureTaskDarkPdf = $('feature-task-dark-pdf');
+  const featureTaskTrimPdf = $('feature-task-trim-pdf');
   const featureSolveCounts = $('feature-solve-counts');
   const featureOpsec = $('feature-opsec');
   const opsecTejtex = $('opsec-tejtex');
@@ -31,8 +36,10 @@
   const resultsInitialResults = $('results-initial-results');
   const homeSettingsBtn = $('home-settings-btn');
   const opsecSettingsBtn = $('opsec-settings-btn');
+  const taskSettingsBtn = $('task-settings-btn');
   const backBtn = $('back-btn');
   const opsecBackBtn = $('opsec-back-btn');
+  const taskBackBtn = $('task-back-btn');
   const virtualOpen = $('virtual-open');
   const virtualBackBtn = $('virtual-back-btn');
   const virtualEntryStatus = $('virtual-entry-status');
@@ -79,6 +86,13 @@
   function render() {
     homeEnabled.checked = settings.home.enabled;
     featureTodoButtons.checked = settings.features.todoButtons;
+    featureTaskPage.checked = settings.features.taskPage !== false;
+    featureTaskNativePdf.checked = settings.features.taskNativePdf === true;
+    featureTaskNativePdf.disabled = settings.features.taskPage === false;
+    featureTaskDarkPdf.checked = settings.features.taskDarkPdf === true && settings.features.taskNativePdf !== true;
+    featureTaskDarkPdf.disabled = settings.features.taskPage === false || settings.features.taskNativePdf === true;
+    featureTaskTrimPdf.checked = settings.features.taskTrimPdf === true && settings.features.taskNativePdf !== true;
+    featureTaskTrimPdf.disabled = settings.features.taskPage === false || settings.features.taskNativePdf === true;
     featureSolveCounts.checked = settings.features.solveCounts;
     featureOpsec.checked = settings.features.opsec === true;
     opsecTejtex.checked = settings.features.tejtex === true;
@@ -105,9 +119,11 @@
     mainView.hidden = view !== 'main';
     settingsView.hidden = view !== 'home';
     opsecView.hidden = view !== 'opsec';
+    taskView.hidden = view !== 'task';
     virtualView.hidden = view !== 'virtual';
     if (view === 'home') backBtn.focus();
     else if (view === 'opsec') opsecBackBtn.focus();
+    else if (view === 'task') taskBackBtn.focus();
     else if (view === 'virtual') virtualBackBtn.focus();
     else homeSettingsBtn.focus();
   }
@@ -116,6 +132,8 @@
   backBtn.addEventListener('click', () => showView('main'));
   opsecSettingsBtn.addEventListener('click', () => showView('opsec'));
   opsecBackBtn.addEventListener('click', () => showView('main'));
+  taskSettingsBtn.addEventListener('click', () => showView('task'));
+  taskBackBtn.addEventListener('click', () => showView('main'));
   virtualOpen.addEventListener('click', () => showView('virtual'));
   virtualBackBtn.addEventListener('click', () => showView('main'));
 
@@ -126,6 +144,28 @@
 
   featureTodoButtons.addEventListener('change', () => {
     settings.features.todoButtons = featureTodoButtons.checked;
+    persist();
+  });
+
+  featureTaskPage.addEventListener('change', () => {
+    settings.features.taskPage = featureTaskPage.checked;
+    persist();
+    render();
+  });
+
+  featureTaskNativePdf.addEventListener('change', () => {
+    settings.features.taskNativePdf = featureTaskNativePdf.checked;
+    persist();
+    render();
+  });
+
+  featureTaskDarkPdf.addEventListener('change', () => {
+    settings.features.taskDarkPdf = featureTaskDarkPdf.checked;
+    persist();
+  });
+
+  featureTaskTrimPdf.addEventListener('change', () => {
+    settings.features.taskTrimPdf = featureTaskTrimPdf.checked;
     persist();
   });
 

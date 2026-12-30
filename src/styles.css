@@ -1837,3 +1837,954 @@ html.szkpp-black-dark[data-darkreader-scheme="dark"] #szkopul-contact-form-open 
   border: 1px solid #242428 !important;
   color: #d5d8de !important;
 }
+
+
+/* =====================================================================
+   Custom task pages: statement on the left, tools panel on the right
+   ===================================================================== */
+
+html.szkpp-task-pending .body {
+  visibility: hidden !important;
+}
+
+body.szkpp-task-page .szkpp-task-hide {
+  display: none !important;
+}
+
+body.szkpp-task-page .body > .container {
+  max-width: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+body.szkpp-task-page .body > .container > .problem-title,
+body.szkpp-task-page .body > .container > .nav-tabs {
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+body.szkpp-task-page .main-content {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+body.szkpp-task-page .body > .container > .problem-title {
+  padding-top: 10px;
+  padding-bottom: 2px;
+  margin-bottom: 0;
+}
+
+body.szkpp-task-page .body > .container > .problem-title h1 {
+  margin: 0;
+  font-size: 1.55rem;
+}
+
+body.szkpp-task-page .body > .container > .nav-tabs {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+body.szkpp-task-contest #menu {
+  display: none !important;
+}
+
+body.szkpp-task-contest .body > .row > .main-content {
+  flex: 0 0 100%;
+  width: 100%;
+  max-width: 100%;
+}
+
+body.szkpp-task-page .szkpp-task-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 360px);
+  align-items: start;
+}
+
+.szkpp-task-main {
+  min-width: 0;
+}
+
+.szkpp-task-main > .nav-content,
+.szkpp-task-statement {
+  padding: 18px 24px 40px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.szkpp-task-contest-view {
+  min-width: 0;
+}
+
+.szkpp-task-head {
+  position: sticky;
+  top: 50px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 10px 12px 8px 24px;
+  border-bottom: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.125));
+  background: var(--bs-body-bg, #fff);
+}
+
+.szkpp-task-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bs-link-color, #0d6efd);
+  text-decoration: none;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.szkpp-task-back svg {
+  display: block;
+}
+
+.szkpp-task-back:hover,
+.szkpp-task-back:focus {
+  color: var(--bs-link-hover-color, #0a58ca);
+  text-decoration: underline;
+}
+
+.szkpp-task-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.25;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.szkpp-task-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.szkpp-task-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.szkpp-task-action:hover,
+.szkpp-task-action:focus-visible {
+  opacity: 1;
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
+.szkpp-task-action:focus-visible {
+  outline: 2px solid var(--bs-link-color, #0d6efd);
+  outline-offset: 1px;
+}
+
+.szkpp-task-todo.is-active {
+  color: #198754;
+  opacity: 0.9;
+}
+
+.szkpp-task-virtual.is-active {
+  color: var(--bs-link-color, #0d6efd);
+  opacity: 0.9;
+}
+
+.szkpp-task-panel {
+  position: sticky;
+  top: 62px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 76px);
+  min-height: 240px;
+  border-left: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.125));
+  background: var(--bs-body-bg, #fff);
+  color: var(--bs-body-color, #212529);
+  overflow: hidden;
+}
+
+.szkpp-task-panel [hidden] {
+  display: none !important;
+}
+
+body.szkpp-task-page:not(.szkpp-task-contest) .szkpp-task-panel {
+  max-height: calc(100vh - 320px);
+}
+
+body.szkpp-task-contest .szkpp-task-panel {
+  top: 100px;
+  max-height: calc(100vh - 116px);
+}
+
+.szkpp-task-panel-tabs {
+  display: flex;
+  flex: none;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.125));
+}
+
+.szkpp-task-tab {
+  appearance: none;
+  margin-bottom: -1px;
+  padding: 10px 12px 9px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--bs-secondary-color, #6c757d);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.szkpp-task-tab:hover,
+.szkpp-task-tab:focus-visible {
+  color: var(--bs-body-color, #212529);
+}
+
+.szkpp-task-tab:focus-visible {
+  outline: 2px solid var(--bs-link-color, #0d6efd);
+  outline-offset: -2px;
+}
+
+.szkpp-task-tab.is-active {
+  color: var(--bs-body-color, #212529);
+  border-bottom-color: var(--bs-link-color, #0d6efd);
+}
+
+.szkpp-task-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 14px 14px 18px;
+  overflow-y: auto;
+}
+
+.szkpp-task-link {
+  color: var(--bs-link-color, #0d6efd);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+
+.szkpp-task-link:hover,
+.szkpp-task-link:focus {
+  color: var(--bs-link-hover-color, #0a58ca);
+  text-decoration: underline;
+}
+
+.szkpp-task-cmd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.szkpp-task-cmd-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  color: inherit;
+}
+
+.szkpp-copy-btn {
+  flex: none;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--bs-link-color, #0d6efd);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.szkpp-copy-btn:hover,
+.szkpp-copy-btn:focus-visible {
+  color: var(--bs-link-hover-color, #0a58ca);
+  text-decoration: underline;
+}
+
+.szkpp-copy-btn:focus-visible {
+  outline: 2px solid var(--bs-link-color, #0d6efd);
+  outline-offset: 1px;
+}
+
+.szkpp-copy-btn.is-copied {
+  color: var(--bs-success, #198754);
+}
+
+.szkpp-copy-btn.is-error {
+  color: var(--bs-danger, #dc3545);
+}
+
+.szkpp-task-muted {
+  margin: 0 0 8px;
+  color: var(--bs-secondary-color, #6c757d);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.szkpp-test + .szkpp-test {
+  margin-top: 20px;
+}
+
+.szkpp-test-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.szkpp-test-title {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+
+.szkpp-test-block + .szkpp-test-block {
+  margin-top: 10px;
+}
+
+.szkpp-test-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: var(--bs-secondary-color, #6c757d);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.szkpp-test-code {
+  position: relative;
+}
+
+.szkpp-test-pre {
+  margin: 0;
+  max-height: 220px;
+  padding: 8px 32px 8px 10px;
+  overflow: auto;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--bs-tertiary-bg, #f8f9fa);
+  color: var(--bs-body-color, #212529);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  tab-size: 4;
+}
+
+.szkpp-test-copy {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--bs-secondary-color, #6c757d);
+  opacity: 0.65;
+  cursor: pointer;
+  transition: transform 80ms ease;
+}
+
+.szkpp-test-copy:active {
+  transform: scale(0.72);
+}
+
+.szkpp-test-copy svg {
+  display: block;
+}
+
+.szkpp-test-copy.is-swapping svg {
+  animation: szkpp-copy-enter 90ms ease-out;
+}
+
+@keyframes szkpp-copy-enter {
+  0% {
+    transform: scale(0.45);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.szkpp-test-copy:hover,
+.szkpp-test-copy:focus-visible {
+  opacity: 1;
+  color: var(--bs-body-color, #212529);
+  background-color: rgba(0, 0, 0, 0.08);
+}
+
+.szkpp-test-copy:focus-visible {
+  outline: 2px solid var(--bs-link-color, #0d6efd);
+  outline-offset: 1px;
+}
+
+.szkpp-test-copy.is-copied {
+  color: #198754;
+  opacity: 1;
+}
+
+.szkpp-test-copy.is-error {
+  color: #dc3545;
+  opacity: 1;
+}
+
+.szkpp-test-pre::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.szkpp-test-pre.is-empty {
+  color: var(--bs-secondary-color, #6c757d);
+  font-family: inherit;
+  font-style: italic;
+}
+
+.szkpp-submit-notice {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.125));
+  border-radius: 4px;
+  background: var(--bs-tertiary-bg, #f8f9fa);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.szkpp-submit-notice a,
+.szkpp-submit-link {
+  color: var(--bs-link-color, #0d6efd);
+  text-decoration: underline;
+}
+
+.szkpp-submit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.szkpp-submit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.szkpp-submit-label {
+  color: var(--bs-secondary-color, #6c757d);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.szkpp-submit-sep {
+  color: var(--bs-secondary-color, #6c757d);
+  font-size: 12px;
+  text-align: center;
+}
+
+.szkpp-submit-code {
+  min-height: 140px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.szkpp-submit-status {
+  min-height: 1px;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.szkpp-submit-status.is-error {
+  color: var(--bs-danger, #dc3545);
+}
+
+.szkpp-submit-status.is-ok {
+  color: var(--bs-success, #198754);
+}
+
+.szkpp-task-pdf-view {
+  padding: 0 !important;
+  margin: 0 !important;
+  width: 100%;
+}
+
+.szkpp-pdf-page {
+  position: relative;
+  width: 100%;
+  margin: 0 0 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.szkpp-pdf-page:last-child {
+  margin-bottom: 0;
+}
+
+.szkpp-pdf-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+body.szkpp-task-pdf .szkpp-task-main > .nav-content,
+body.szkpp-task-pdf .szkpp-task-statement {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+@media (max-width: 991.98px) {
+  body.szkpp-task-page .szkpp-task-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .szkpp-task-panel,
+  body.szkpp-task-page .szkpp-task-panel {
+    position: static;
+    max-height: none;
+    border-left: 0;
+    border-top: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.125));
+  }
+
+  body.szkpp-task-page .body > .container > .problem-title,
+  body.szkpp-task-page .body > .container > .nav-tabs,
+  .szkpp-task-head {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .szkpp-task-main > .nav-content,
+  .szkpp-task-statement {
+    padding: 16px 16px 28px;
+  }
+
+}
+
+@media print {
+  .szkpp-task-panel {
+    display: none !important;
+  }
+
+  body.szkpp-task-page .szkpp-task-shell {
+    display: block;
+  }
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-task-panel {
+  background-color: #181a1b;
+  border-left-color: #383d3f;
+  color: #d1cdc7;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-task-panel-tabs,
+html[data-darkreader-scheme="dark"] .szkpp-test + .szkpp-test,
+html[data-darkreader-scheme="dark"] .szkpp-task-head {
+  border-color: #383d3f;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-task-head {
+  background-color: #181a1b;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-task-tab {
+  color: #a29c92;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-task-tab:hover,
+html[data-darkreader-scheme="dark"] .szkpp-task-tab:focus-visible,
+html[data-darkreader-scheme="dark"] .szkpp-task-tab.is-active,
+html[data-darkreader-scheme="dark"] .szkpp-task-title,
+html[data-darkreader-scheme="dark"] .szkpp-test-title {
+  color: #e8e6e7;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-task-tab.is-active {
+  border-bottom-color: #7bbefe;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-task-link,
+html[data-darkreader-scheme="dark"] .szkpp-copy-btn,
+html[data-darkreader-scheme="dark"] .szkpp-submit-notice a,
+html[data-darkreader-scheme="dark"] .szkpp-submit-link,
+html[data-darkreader-scheme="dark"] .szkpp-task-back {
+  color: #7bbefe;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-task-code,
+html[data-darkreader-scheme="dark"] .szkpp-test-name,
+html[data-darkreader-scheme="dark"] .szkpp-test-label,
+html[data-darkreader-scheme="dark"] .szkpp-task-muted,
+html[data-darkreader-scheme="dark"] .szkpp-submit-label,
+html[data-darkreader-scheme="dark"] .szkpp-submit-sep {
+  color: #a29c92;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-task-cmd,
+html[data-darkreader-scheme="dark"] .szkpp-submit-notice,
+html[data-darkreader-scheme="dark"] .szkpp-test-pre {
+  background-color: #272c2f;
+  border-color: #3d464a;
+  color: #d1cdc7;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-test-copy {
+  color: #b8b2a7;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-test-copy:hover,
+html[data-darkreader-scheme="dark"] .szkpp-test-copy:focus-visible {
+  color: #f0ede8;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-test-copy.is-copied {
+  color: #75b798;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-task-action:hover,
+html[data-darkreader-scheme="dark"] .szkpp-task-action:focus-visible {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-task-todo.is-active,
+html[data-darkreader-scheme="dark"] .szkpp-submit-status.is-ok,
+html[data-darkreader-scheme="dark"] .szkpp-copy-btn.is-copied {
+  color: #75b798;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-task-virtual.is-active {
+  color: #7bbefe;
+}
+
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-task-panel {
+  background-color: #000;
+  border-left-color: #202024;
+  color: #e8eaed;
+}
+
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-task-panel-tabs,
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-test + .szkpp-test,
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-task-head {
+  border-color: #202024;
+}
+
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-task-head {
+  background-color: #000;
+}
+
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-task-cmd,
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-submit-notice,
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-test-pre {
+  background-color: #15151a;
+  border-color: #2c2c35;
+  color: #e8eaed;
+}
+
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-test-copy {
+  color: #9a958c;
+}
+
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-test-copy:hover,
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-test-copy:focus-visible {
+  color: #fff;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-test-copy.is-copied {
+  color: #75b798;
+}
+
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-task-tab.is-active,
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-task-title,
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-test-title {
+  color: #e8eaed;
+}
+
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-task-link,
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-copy-btn,
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-submit-notice a,
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-submit-link,
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-task-back {
+  color: #9fc3ff;
+}
+
+
+/* Desktop task view: fixed viewport shell; only statement and panel scroll. */
+@media (min-width: 992px) {
+  body.szkpp-task-page {
+    padding-top: 50px !important;
+    overflow: hidden;
+  }
+
+  body.szkpp-task-page .wrapper {
+    height: calc(100vh - 50px);
+    height: calc(100dvh - 50px);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  body.szkpp-task-page .body {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  body.szkpp-task-page:not(.szkpp-task-contest) .wrapper,
+  body.szkpp-task-page:not(.szkpp-task-contest) .body,
+  body.szkpp-task-contest .body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.szkpp-task-page:not(.szkpp-task-contest) .body {
+    flex: 1 1 auto;
+  }
+
+  body.szkpp-task-page:not(.szkpp-task-contest) .body > .container {
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  body.szkpp-task-page:not(.szkpp-task-contest) .body > .container > .problem-title,
+  body.szkpp-task-page:not(.szkpp-task-contest) .body > .container > .nav-tabs {
+    flex: none;
+  }
+
+  body.szkpp-task-contest .body > .row {
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+  }
+
+  body.szkpp-task-contest .main-content {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .szkpp-task-contest-view {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .szkpp-task-head {
+    position: static;
+    top: auto;
+    flex: none;
+  }
+
+  .szkpp-task-shell {
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    overflow: hidden;
+  }
+
+  .szkpp-task-main {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .szkpp-task-main::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .szkpp-task-panel,
+  body.szkpp-task-page .szkpp-task-panel,
+  body.szkpp-task-page:not(.szkpp-task-contest) .szkpp-task-panel,
+  body.szkpp-task-contest .szkpp-task-panel {
+    position: static;
+    top: auto;
+    align-self: stretch;
+    height: 100%;
+    max-height: none;
+    min-height: 0;
+  }
+}
+
+
+
+.szkpp-task-pdf-native {
+  height: 100%;
+}
+
+.szkpp-task-native-pdf {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+body.szkpp-task-pdf .szkpp-task-main > .nav-content:has(.szkpp-task-pdf-native),
+body.szkpp-task-pdf .szkpp-task-statement:has(.szkpp-task-pdf-native) {
+  height: 100%;
+}
+
+@media (max-width: 991.98px) {
+  .szkpp-task-pdf-native,
+  body.szkpp-task-pdf .szkpp-task-main > .nav-content:has(.szkpp-task-pdf-native),
+  body.szkpp-task-pdf .szkpp-task-statement:has(.szkpp-task-pdf-native) {
+    height: auto;
+  }
+
+  .szkpp-task-native-pdf {
+    height: 75vh;
+  }
+}
+
+.szkpp-task-pdf-dark .szkpp-pdf-page {
+  background: #000;
+}
+
+.szkpp-task-pdf-continuous {
+  background-color: #fff;
+}
+
+.szkpp-task-pdf-continuous.szkpp-task-pdf-dark {
+  background-color: #000;
+}
+
+.szkpp-task-pdf-continuous .szkpp-pdf-page {
+  margin-bottom: 0;
+}
+
+.szkpp-task-pdf-continuous .szkpp-pdf-page + .szkpp-pdf-page {
+  margin-top: 24px;
+}
+
+body.szkpp-task-pdf .szkpp-task-pdf-continuous {
+  padding-top: 26px !important;
+  padding-bottom: 26px !important;
+}
+
+body.szkpp-task-page .szkpp-task-problemset-head .problem-title {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 96px 0 0;
+  text-align: left;
+}
+
+body.szkpp-task-page .szkpp-task-problemset-head .problem-title h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+body.szkpp-task-page .szkpp-task-problemset-head .problem-title .szkpp-task-toggle,
+body.szkpp-task-page .szkpp-task-problemset-head .problem-title .szkpp-problem-virtual-toggle,
+body.szkpp-task-page .szkpp-task-problemset-head .problem-title .szkpp-task-download-pdf {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  opacity: 0.6;
+}
+
+body.szkpp-task-page .szkpp-task-problemset-head .problem-title .szkpp-task-toggle {
+  right: 64px;
+}
+
+body.szkpp-task-page .szkpp-task-problemset-head .problem-title .szkpp-problem-virtual-toggle {
+  right: 32px;
+}
+
+body.szkpp-task-page .szkpp-task-problemset-head .problem-title .szkpp-task-download-pdf {
+  right: 0;
+}
+
+body.szkpp-task-page .szkpp-task-problemset-head .problem-title .szkpp-task-toggle:hover,
+body.szkpp-task-page .szkpp-task-problemset-head .problem-title .szkpp-problem-virtual-toggle:hover,
+body.szkpp-task-page .szkpp-task-problemset-head .problem-title .szkpp-task-download-pdf:hover {
+  opacity: 1;
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
+html[data-darkreader-scheme="dark"] body.szkpp-task-page .szkpp-task-problemset-head .problem-title .szkpp-task-toggle:hover,
+html[data-darkreader-scheme="dark"] body.szkpp-task-page .szkpp-task-problemset-head .problem-title .szkpp-problem-virtual-toggle:hover,
+html[data-darkreader-scheme="dark"] body.szkpp-task-page .szkpp-task-problemset-head .problem-title .szkpp-task-download-pdf:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+
+.szkpp-task-action svg {
+  width: 12px;
+  height: 12px;
+}
+
+.szkpp-task-action i {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.szkpp-task-action[hidden] {
+  display: none !important;
+}
+
+.szkpp-task-download-pdf[disabled] {
+  opacity: 0.35;
+  cursor: default;
+}

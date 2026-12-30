@@ -28,6 +28,10 @@
     features: {
       todoButtons: true,
       solveCounts: true,
+      taskPage: true,
+      taskNativePdf: false,
+      taskDarkPdf: false,
+      taskTrimPdf: false,
       opsec: false,
       tejtex: false,
       blackDark: true,
@@ -57,6 +61,10 @@
       features: {
         todoButtons: features.todoButtons !== false,
         solveCounts: features.solveCounts !== false,
+        taskPage: features.taskPage !== false,
+        taskNativePdf: features.taskNativePdf === true,
+        taskDarkPdf: features.taskDarkPdf === true,
+        taskTrimPdf: features.taskTrimPdf === true,
         opsec: features.opsec === true,
         tejtex: features.tejtex === true,
         blackDark: features.blackDark !== false,

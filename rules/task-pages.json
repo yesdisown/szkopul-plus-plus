@@ -1,0 +1,25 @@
+[
+  {
+    "id": 1,
+    "priority": 2,
+    "action": { "type": "allow" },
+    "condition": {
+      "regexFilter": "^https://szkopul\\.edu\\.pl/c/([^/]+)/p/([^/?#]+)/?\\?(?:.*&)?szkpp_native=1(?:&.*)?$",
+      "resourceTypes": ["main_frame"]
+    }
+  },
+  {
+    "id": 2,
+    "priority": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": {
+        "regexSubstitution": "https://szkopul.edu.pl/c/\\1/p/?task=\\2"
+      }
+    },
+    "condition": {
+      "regexFilter": "^https://szkopul\\.edu\\.pl/c/([^/]+)/p/([^/?#]+)/?(?:\\?.*)?$",
+      "resourceTypes": ["main_frame"]
+    }
+  }
+]

@@ -3,7 +3,23 @@
   "name": "szkopuł++",
   "version": "0.4.1",
   "description": "Usprawnienia QoL dla Szkopuła.",
-  "permissions": ["storage"],
+  "permissions": ["storage", "declarativeNetRequest"],
+  "host_permissions": ["https://szkopul.edu.pl/*"],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "task_pages",
+        "enabled": true,
+        "path": "rules/task-pages.json"
+      }
+    ]
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["vendor/pdf.worker.min.js"],
+      "matches": ["https://szkopul.edu.pl/*"]
+    }
+  ],
   "action": {
     "default_popup": "popup/popup.html",
     "default_title": "szkopuł++",
@@ -33,8 +49,17 @@
   },
   "content_scripts": [
     {
+      "matches": [
+        "https://szkopul.edu.pl/problemset/problem/*",
+        "https://szkopul.edu.pl/c/*/p/",
+        "https://szkopul.edu.pl/c/*/p/*"
+      ],
+      "js": ["vendor/pdf.min.js"],
+      "run_at": "document_start"
+    },
+    {
       "matches": ["https://szkopul.edu.pl/*"],
-      "js": ["src/store.js", "src/virtual.js", "src/snow.js", "src/spring.js", "src/fireworks.js", "src/content.js"],
+      "js": ["src/store.js", "src/virtual.js", "src/taskpage.js", "src/snow.js", "src/spring.js", "src/fireworks.js", "src/content.js"],
       "css": ["src/styles.css"],
       "run_at": "document_start"
     }
