@@ -33,7 +33,7 @@
           </div>
           <ul class="list-group">
             <li class="list-group-item feature-row">
-              <span class="feature-name">Odświeżona strona główna</span>
+              <span class="feature-name" id="lbl-home">Odświeżona strona główna</span>
               <div class="feature-actions">
                 <button type="button" class="icon-btn" id="home-settings-btn"
                         title="Ustawienia strony głównej" aria-label="Ustawienia strony głównej">
@@ -43,22 +43,13 @@
                   </svg>
                 </button>
                 <label class="switch" title="Włącz lub wyłącz odświeżoną stronę główną">
-                  <input type="checkbox" id="home-enabled" role="switch">
+                  <input type="checkbox" id="home-enabled" role="switch" aria-labelledby="lbl-home">
                   <span class="switch-slider"></span>
                 </label>
               </div>
             </li>
             <li class="list-group-item feature-row">
-              <span class="feature-name">Przycisk „dodaj do todo”</span>
-              <div class="feature-actions">
-                <label class="switch" title="Włącz lub wyłącz przyciski dodawania zadań do todo">
-                  <input type="checkbox" id="feature-todo-buttons" role="switch">
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-            </li>
-            <li class="list-group-item feature-row">
-              <span class="feature-name">Nowa strona zadania</span>
+              <span class="feature-name" id="lbl-task-page">Odświeżona strona zadania</span>
               <div class="feature-actions">
                 <button type="button" class="icon-btn" id="task-settings-btn"
                         title="Ustawienia strony zadania" aria-label="Ustawienia strony zadania">
@@ -68,22 +59,13 @@
                   </svg>
                 </button>
                 <label class="switch" title="Nowy widok zadania z panelem przykładów i wysyłaniem (w bazie zadań i konkursach)">
-                  <input type="checkbox" id="feature-task-page" role="switch">
+                  <input type="checkbox" id="feature-task-page" role="switch" aria-labelledby="lbl-task-page">
                   <span class="switch-slider"></span>
                 </label>
               </div>
             </li>
             <li class="list-group-item feature-row">
-              <span class="feature-name">Ilości rozwiązań w konkursach</span>
-              <div class="feature-actions">
-                <label class="switch" title="Pokaż lub ukryj kolumnę z ilością rozwiązań zadań w konkursach (na podstawie rankingu)">
-                  <input type="checkbox" id="feature-solve-counts" role="switch">
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-            </li>
-            <li class="list-group-item feature-row">
-              <span class="feature-name">Tryb opsecu</span>
+              <span class="feature-name" id="lbl-opsec">Tryb opsecu</span>
               <div class="feature-actions">
                 <button type="button" class="icon-btn" id="opsec-settings-btn"
                         title="Ustawienia trybu opsecu" aria-label="Ustawienia trybu opsecu">
@@ -93,50 +75,34 @@
                   </svg>
                 </button>
                 <label class="switch" title="Ukryj swój nick w navbarze, rankingu i tytule strony (tryb streamerski)">
-                  <input type="checkbox" id="feature-opsec" role="switch">
+                  <input type="checkbox" id="feature-opsec" role="switch" aria-labelledby="lbl-opsec">
                   <span class="switch-slider"></span>
                 </label>
               </div>
             </li>
             <li class="list-group-item feature-row">
-              <span class="feature-name">Tryb ciemniejszy</span>
+              <span class="feature-name" id="lbl-solve-counts">Ilość rozwiązań w konkursach</span>
+              <div class="feature-actions">
+                <label class="switch" title="Pokaż lub ukryj kolumnę z ilością rozwiązań zadań w konkursach (na podstawie rankingu)">
+                  <input type="checkbox" id="feature-solve-counts" role="switch" aria-labelledby="lbl-solve-counts">
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+            </li>
+            <li class="list-group-item feature-row">
+              <span class="feature-name" id="lbl-black-dark">Ciemniejszy tryb ciemny</span>
               <div class="feature-actions">
                 <label class="switch" title="Zamień szare tło trybu ciemnego na czarne (jak w motywie sylwestrowym)">
-                  <input type="checkbox" id="feature-black-dark" role="switch">
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-            </li>
-          </ul>
-        </div>
-        <div class="card section-gap">
-          <div class="card-header">
-            <h2 class="card-title">Wyniki</h2>
-          </div>
-          <ul class="list-group">
-            <li class="list-group-item feature-row">
-              <span class="feature-name">Pokaż wyniki zadań</span>
-              <div class="feature-actions">
-                <label class="switch" title="Pokaż lub ukryj wyniki zadań w konkursach, bazie zadań i todo">
-                  <input type="checkbox" id="results-task-results" role="switch">
+                  <input type="checkbox" id="feature-black-dark" role="switch" aria-labelledby="lbl-black-dark">
                   <span class="switch-slider"></span>
                 </label>
               </div>
             </li>
             <li class="list-group-item feature-row">
-              <span class="feature-name">Pokaż wyniki zgłoszeń</span>
+              <span class="feature-name" id="lbl-results-hide">Ukrywanie wyników zadań</span>
               <div class="feature-actions">
-                <label class="switch" title="Pokaż lub ukryj statusy i wyniki zgłoszeń">
-                  <input type="checkbox" id="results-submission-results" role="switch">
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-            </li>
-            <li class="list-group-item feature-row">
-              <span class="feature-name">Pokaż wstępne sprawdzanie</span>
-              <div class="feature-actions">
-                <label class="switch" title="Pokaż lub ukryj wstępne sprawdzanie i raporty wstępne">
-                  <input type="checkbox" id="results-initial-results" role="switch">
+                <label class="switch" title="Ukryj wyniki zadań i zgłoszeń w konkursach, bazie zadań i todo">
+                  <input type="checkbox" id="results-hide" role="switch" aria-labelledby="lbl-results-hide">
                   <span class="switch-slider"></span>
                 </label>
               </div>
@@ -202,10 +168,10 @@
           </div>
           <ul class="list-group">
             <li class="list-group-item feature-row">
-              <span class="feature-name">Tejtex mode</span>
+              <span class="feature-name" id="lbl-opsec-tejtex">Tejtex mode</span>
               <div class="feature-actions">
                 <label class="switch" title="Zamiast „[username]” wyświetlaj „tejtex”">
-                  <input type="checkbox" id="opsec-tejtex" role="switch">
+                  <input type="checkbox" id="opsec-tejtex" role="switch" aria-labelledby="lbl-opsec-tejtex">
                   <span class="switch-slider"></span>
                 </label>
               </div>
@@ -221,37 +187,37 @@
               <path fill="currentColor" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"/>
             </svg>
           </button>
-          <h2 class="settings-title">Strona zadania</h2>
+          <h2 class="settings-title">Odświeżona strona zadania</h2>
         </div>
         <div class="card">
           <ul class="list-group">
             <li class="list-group-item feature-row">
-              <span class="feature-name">Normalny renderer PDF</span>
-              <div class="feature-actions">
-                <label class="switch" title="Używaj wbudowanego renderera PDF przeglądarki zamiast własnego">
-                  <input type="checkbox" id="feature-task-native-pdf" role="switch">
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-            </li>
-            <li class="list-group-item feature-row">
-              <span class="feature-name">Ciemny PDF</span>
-              <div class="feature-actions">
-                <label class="switch" title="Odwróć kolory PDF-a we własnym rendererze (nie działa z normalnym rendererem PDF)">
-                  <input type="checkbox" id="feature-task-dark-pdf" role="switch">
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-            </li>
-            <li class="list-group-item feature-row">
-              <span class="feature-name">Usuwaj nagłówki stron</span>
-              <div class="feature-actions">
-                <label class="switch" title="Usuwa powtarzające się nagłówki na kolejnych stronach i numery stron (nie działa z normalnym rendererem PDF)">
-                  <input type="checkbox" id="feature-task-trim-pdf" role="switch">
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-            </li>
+              <span class="feature-name" id="lbl-task-native-pdf">Odświeżony renderer PDF</span>
+            <div class="feature-actions">
+              <label class="switch" title="Używaj odświeżonego renderera PDF zamiast wbudowanego renderera przeglądarki">
+                <input type="checkbox" id="feature-task-native-pdf" role="switch" aria-labelledby="lbl-task-native-pdf">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </li>
+          <li class="list-group-item feature-row" id="task-row-dark-pdf">
+            <span class="feature-name" id="lbl-task-dark-pdf">Tryb ciemny w PDF</span>
+            <div class="feature-actions">
+              <label class="switch" title="Odwróć kolory PDF-a w odświeżonym rendererze">
+                <input type="checkbox" id="feature-task-dark-pdf" role="switch" aria-labelledby="lbl-task-dark-pdf">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </li>
+          <li class="list-group-item feature-row" id="task-row-trim-pdf">
+            <span class="feature-name" id="lbl-task-trim-pdf">Ciągły PDF</span>
+            <div class="feature-actions">
+              <label class="switch" title="Scal strony PDF w jeden ciągły widok">
+                <input type="checkbox" id="feature-task-trim-pdf" role="switch" aria-labelledby="lbl-task-trim-pdf">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </li>
           </ul>
         </div>
       </section>
@@ -266,52 +232,49 @@
           <h2 class="settings-title">Strona główna</h2>
         </div>
         <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Elementy</h2>
-          </div>
           <ul class="list-group">
             <li class="list-group-item feature-row">
-              <span class="feature-name">Logo</span>
-              <label class="switch" title="Pokaż lub ukryj logo">
-                <input type="checkbox" role="switch" data-home-element="logo">
-                <span class="switch-slider"></span>
-              </label>
-            </li>
-            <li class="list-group-item feature-row">
-              <span class="feature-name">Wyszukiwarka</span>
-              <label class="switch" title="Pokaż lub ukryj wyszukiwarkę">
-                <input type="checkbox" role="switch" data-home-element="search">
-                <span class="switch-slider"></span>
-              </label>
-            </li>
-            <li class="list-group-item feature-row">
-              <span class="feature-name">Efekt sezonowy</span>
-              <label class="switch" title="Pokaż lub ukryj sezonowe efekty na stronie głównej (śnieg 20.12–06.01, fajerwerki 31.12–01.01, wiosenny ogród 20.03–10.04)">
-                <input type="checkbox" role="switch" data-home-element="snow">
-                <span class="switch-slider"></span>
-              </label>
-            </li>
-            <li class="list-group-item feature-row">
-              <span class="feature-name">Heatmapa aktywności</span>
-              <label class="switch" title="Pokaż lub ukryj heatmapę">
-                <input type="checkbox" role="switch" data-home-element="heatmap">
-                <span class="switch-slider"></span>
-              </label>
-            </li>
-            <li class="list-group-item feature-row">
-              <span class="feature-name">Konkursy</span>
-              <label class="switch" title="Pokaż lub ukryj konkursy">
-                <input type="checkbox" role="switch" data-home-element="contests">
-                <span class="switch-slider"></span>
-              </label>
-            </li>
-            <li class="list-group-item feature-row">
-              <span class="feature-name">Do zrobienia</span>
-              <label class="switch" title="Pokaż lub ukryj listę do zrobienia">
-                <input type="checkbox" role="switch" data-home-element="todo">
-                <span class="switch-slider"></span>
-              </label>
-            </li>
+              <span class="feature-name" id="lbl-home-logo">Logo</span>
+            <label class="switch" title="Pokaż lub ukryj logo">
+              <input type="checkbox" role="switch" data-home-element="logo" aria-labelledby="lbl-home-logo">
+              <span class="switch-slider"></span>
+            </label>
+          </li>
+          <li class="list-group-item feature-row">
+            <span class="feature-name" id="lbl-home-search">Wyszukiwarka</span>
+            <label class="switch" title="Pokaż lub ukryj wyszukiwarkę">
+              <input type="checkbox" role="switch" data-home-element="search" aria-labelledby="lbl-home-search">
+              <span class="switch-slider"></span>
+            </label>
+          </li>
+          <li class="list-group-item feature-row">
+            <span class="feature-name" id="lbl-home-snow">Efekt sezonowy</span>
+            <label class="switch" title="Pokaż lub ukryj sezonowe efekty na stronie głównej (śnieg 20.12–06.01, fajerwerki 31.12–01.01, wiosenny ogród 20.03–10.04)">
+              <input type="checkbox" role="switch" data-home-element="snow" aria-labelledby="lbl-home-snow">
+              <span class="switch-slider"></span>
+            </label>
+          </li>
+          <li class="list-group-item feature-row">
+            <span class="feature-name" id="lbl-home-heatmap">Heatmapa aktywności</span>
+            <label class="switch" title="Pokaż lub ukryj heatmapę">
+              <input type="checkbox" role="switch" data-home-element="heatmap" aria-labelledby="lbl-home-heatmap">
+              <span class="switch-slider"></span>
+            </label>
+          </li>
+          <li class="list-group-item feature-row">
+            <span class="feature-name" id="lbl-home-contests">Konkursy</span>
+            <label class="switch" title="Pokaż lub ukryj konkursy">
+              <input type="checkbox" role="switch" data-home-element="contests" aria-labelledby="lbl-home-contests">
+              <span class="switch-slider"></span>
+            </label>
+          </li>
+          <li class="list-group-item feature-row">
+            <span class="feature-name" id="lbl-home-todo">Do zrobienia</span>
+            <label class="switch" title="Pokaż lub ukryj listę do zrobienia">
+              <input type="checkbox" role="switch" data-home-element="todo" aria-labelledby="lbl-home-todo">
+              <span class="switch-slider"></span>
+            </label>
+          </li>
           </ul>
         </div>
       </section>

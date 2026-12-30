@@ -22,8 +22,9 @@
   const taskView = $('task-settings-view');
   const virtualView = $('virtual-view');
   const homeEnabled = $('home-enabled');
-  const featureTodoButtons = $('feature-todo-buttons');
   const featureTaskPage = $('feature-task-page');
+  const taskRowDarkPdf = $('task-row-dark-pdf');
+  const taskRowTrimPdf = $('task-row-trim-pdf');
   const featureTaskNativePdf = $('feature-task-native-pdf');
   const featureTaskDarkPdf = $('feature-task-dark-pdf');
   const featureTaskTrimPdf = $('feature-task-trim-pdf');
@@ -31,9 +32,7 @@
   const featureOpsec = $('feature-opsec');
   const opsecTejtex = $('opsec-tejtex');
   const featureBlackDark = $('feature-black-dark');
-  const resultsTaskResults = $('results-task-results');
-  const resultsSubmissionResults = $('results-submission-results');
-  const resultsInitialResults = $('results-initial-results');
+  const resultsHide = $('results-hide');
   const homeSettingsBtn = $('home-settings-btn');
   const opsecSettingsBtn = $('opsec-settings-btn');
   const taskSettingsBtn = $('task-settings-btn');
@@ -85,21 +84,24 @@
 
   function render() {
     homeEnabled.checked = settings.home.enabled;
-    featureTodoButtons.checked = settings.features.todoButtons;
     featureTaskPage.checked = settings.features.taskPage !== false;
-    featureTaskNativePdf.checked = settings.features.taskNativePdf === true;
-    featureTaskNativePdf.disabled = settings.features.taskPage === false;
-    featureTaskDarkPdf.checked = settings.features.taskDarkPdf === true && settings.features.taskNativePdf !== true;
-    featureTaskDarkPdf.disabled = settings.features.taskPage === false || settings.features.taskNativePdf === true;
-    featureTaskTrimPdf.checked = settings.features.taskTrimPdf === true && settings.features.taskNativePdf !== true;
-    featureTaskTrimPdf.disabled = settings.features.taskPage === false || settings.features.taskNativePdf === true;
+    const taskPageOn = settings.features.taskPage !== false;
+    const refreshedPdf = settings.features.taskNativePdf !== true;
+    featureTaskNativePdf.checked = refreshedPdf;
+    featureTaskNativePdf.disabled = !taskPageOn;
+    featureTaskDarkPdf.checked = settings.features.taskDarkPdf === true && refreshedPdf;
+    featureTaskTrimPdf.checked = settings.features.taskTrimPdf === true && refreshedPdf;
+    taskRowDarkPdf.hidden = !taskPageOn || !refreshedPdf;
+    taskRowTrimPdf.hidden = !taskPageOn || !refreshedPdf;
     featureSolveCounts.checked = settings.features.solveCounts;
     featureOpsec.checked = settings.features.opsec === true;
+    homeSettingsBtn.hidden = settings.home.enabled === false;
+    taskSettingsBtn.hidden = settings.features.taskPage === false;
+    opsecSettingsBtn.hidden = settings.features.opsec !== true;
     opsecTejtex.checked = settings.features.tejtex === true;
     featureBlackDark.checked = settings.features.blackDark !== false;
-    resultsTaskResults.checked = settings.results.showTaskResults;
-    resultsSubmissionResults.checked = settings.results.showSubmissionResults;
-    resultsInitialResults.checked = settings.results.showInitialResults;
+    resultsHide.checked =
+      settings.results.showTaskResults === false || settings.results.showSubmissionResults === false;
     const effectOffSeason = !SPP.isEffectSeason();
     for (const input of elementInputs) {
       const key = input.dataset.homeElement;
@@ -125,7 +127,7 @@
     else if (view === 'opsec') opsecBackBtn.focus();
     else if (view === 'task') taskBackBtn.focus();
     else if (view === 'virtual') virtualBackBtn.focus();
-    else homeSettingsBtn.focus();
+    else (homeSettingsBtn.hidden ? homeEnabled : homeSettingsBtn).focus();
   }
 
   homeSettingsBtn.addEventListener('click', () => showView('home'));
@@ -142,11 +144,6 @@
     persist();
   });
 
-  featureTodoButtons.addEventListener('change', () => {
-    settings.features.todoButtons = featureTodoButtons.checked;
-    persist();
-  });
-
   featureTaskPage.addEventListener('change', () => {
     settings.features.taskPage = featureTaskPage.checked;
     persist();
@@ -154,7 +151,7 @@
   });
 
   featureTaskNativePdf.addEventListener('change', () => {
-    settings.features.taskNativePdf = featureTaskNativePdf.checked;
+    settings.features.taskNativePdf = !featureTaskNativePdf.checked;
     persist();
     render();
   });
@@ -189,18 +186,9 @@
     persist();
   });
 
-  resultsTaskResults.addEventListener('change', () => {
-    settings.results.showTaskResults = resultsTaskResults.checked;
-    persist();
-  });
-
-  resultsSubmissionResults.addEventListener('change', () => {
-    settings.results.showSubmissionResults = resultsSubmissionResults.checked;
-    persist();
-  });
-
-  resultsInitialResults.addEventListener('change', () => {
-    settings.results.showInitialResults = resultsInitialResults.checked;
+  resultsHide.addEventListener('change', () => {
+    settings.results.showTaskResults = !resultsHide.checked;
+    settings.results.showSubmissionResults = !resultsHide.checked;
     persist();
   });
 

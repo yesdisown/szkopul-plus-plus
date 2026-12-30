@@ -36,7 +36,6 @@
       },
     },
     features: {
-      todoButtons: true,
       solveCounts: true,
       taskPage: true,
       taskNativePdf: false,
@@ -69,7 +68,6 @@
         elements,
       },
       features: {
-        todoButtons: features.todoButtons !== false,
         solveCounts: features.solveCounts !== false,
         taskPage: features.taskPage !== false,
         taskNativePdf: features.taskNativePdf === true,
