@@ -2184,8 +2184,9 @@
       if (/^\?$/.test(status.trim()) || /oczekuj|w kolejce|przetwarz|w trakcie|sprawdzane/.test(normStatus)) {
         if (!/sprawdzanie:\s*(ok|blad)/.test(normStatus)) pending = true;
       }
-      const resultPending = pending || token === 'INI_OK';
       const scoreCell = row.querySelector('[id$="-score"]');
+      const score = clean(scoreCell ? scoreCell.textContent : '');
+      const resultPending = pending || token === 'INI_OK' || (token === 'INI_ERR' && !/\d/.test(score));
       const problemCell = row.querySelector('[id$="-problem-instance"], td.col-lg-4');
       const idMatch =
         (row.id && row.id.match(/^report(\d+)row$/)) ||
@@ -2199,7 +2200,7 @@
         resultPending,
         date: clean(linkCell ? linkCell.textContent : ''),
         href,
-        score: clean(scoreCell ? scoreCell.textContent : ''),
+        score,
         problem: clean(problemCell ? problemCell.textContent : ''),
       });
     }
