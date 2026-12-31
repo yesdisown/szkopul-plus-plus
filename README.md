@@ -59,7 +59,7 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
   <sub><em>tejtex mode 🔥🔥🔥</em></sub>
 </p>
 
-## Instalacja
+## Instalacja ręczna
 
 Pełna instrukcja: [INSTALL.md](INSTALL.md).
 

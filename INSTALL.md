@@ -1,4 +1,4 @@
-# Instalacja
+# Instalacja ręczna
 
 ## Chromium
 
