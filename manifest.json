@@ -49,17 +49,8 @@
   },
   "content_scripts": [
     {
-      "matches": [
-        "https://szkopul.edu.pl/problemset/problem/*",
-        "https://szkopul.edu.pl/c/*/p/",
-        "https://szkopul.edu.pl/c/*/p/*"
-      ],
-      "js": ["vendor/pdf.min.js"],
-      "run_at": "document_start"
-    },
-    {
       "matches": ["https://szkopul.edu.pl/*"],
-      "js": ["src/store.js", "src/virtual.js", "src/taskpage.js", "src/snow.js", "src/spring.js", "src/fireworks.js", "src/content.js"],
+      "js": ["src/pdfjs-stream.js", "vendor/pdf.min.js", "src/store.js", "src/virtual.js", "src/taskpage.js", "src/snow.js", "src/spring.js", "src/fireworks.js", "src/content.js"],
       "css": ["src/styles.css"],
       "run_at": "document_start"
     }
