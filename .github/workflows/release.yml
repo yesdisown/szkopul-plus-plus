@@ -22,24 +22,57 @@ jobs:
             exit 1
           fi
 
+      - name: Extract release notes
+        run: |
+          version=$(jq -r .version manifest.json)
+          VERSION="$version" python3 - <<'PY'
+          import os, pathlib, re, sys
+          version = os.environ['VERSION']
+          changelog = pathlib.Path('CHANGELOG.md').read_text(encoding='utf-8').splitlines()
+          pattern = re.compile(r'^##\s+v?' + re.escape(version) + r'(?:\s|$)')
+          start = None
+          for i, line in enumerate(changelog):
+              if pattern.match(line):
+                  start = i + 1
+                  break
+          if start is None:
+              sys.exit(f"CHANGELOG.md has no section for {version}")
+          lines = []
+          for line in changelog[start:]:
+              if line.startswith('## '):
+                  break
+              lines.append(line)
+          body = '\n'.join(lines).strip()
+          if not body:
+              sys.exit(f"CHANGELOG.md section for {version} is empty")
+          pathlib.Path('release-notes.md').write_text(body + '\n', encoding='utf-8')
+          PY
+
       - name: Build package
         run: |
           version=$(jq -r .version manifest.json)
           VERSION="$version" python3 - <<'PY'
           import os, pathlib, zipfile
           root = pathlib.Path('.')
-          files = ['manifest.json', 'LICENSE']
+          files = ['manifest.json', 'CHANGELOG.md', 'LICENSE']
           for d in ('icons', 'popup', 'rules', 'src', 'vendor'):
               files += [str(p) for p in sorted((root / d).rglob('*')) if p.is_file()]
-          out = f"szkopul-plus-plus-{os.environ['VERSION']}.zip"
-          with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
-              for f in files:
-                  z.write(f, f)
+          version = os.environ['VERSION']
+          for ext in ('zip', 'xpi'):
+              out = f"szkopul-plus-plus-{version}.{ext}"
+              with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+                  for f in files:
+                      z.write(f, f)
           PY
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "szkopul-plus-plus-${GITHUB_REF_NAME#v}.zip" \
-            --title "szkopuł++ $GITHUB_REF_NAME" --generate-notes
+          version=$(jq -r .version manifest.json)
+          gh release create "$GITHUB_REF_NAME" \
+            "szkopul-plus-plus-${version}.zip" \
+            "szkopul-plus-plus-${version}.xpi" \
+            CHANGELOG.md \
+            --title "szkopuł++ $GITHUB_REF_NAME" \
+            --notes-file release-notes.md
