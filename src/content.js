@@ -8,6 +8,8 @@
   if (document.contentType === 'application/pdf') return;
 
   const IS_HOME = location.pathname === '/';
+  const IS_ARCHIVE = /^\/task_archive\/[^/]+\/?$/.test(location.pathname);
+  const ARCHIVE_STATE_KEY = 'szkpp.archiveState:' + location.pathname + location.search;
   const IS_CONTEST_TASK_QUERY =
     /^\/c\/[^/]+\/p\/?$/.test(location.pathname) && new URLSearchParams(location.search).has('task');
   const settingsPromise = SPP.readSettings().catch(() => SPP.normalizeSettings(null));
@@ -41,6 +43,102 @@
     pendingFallback = window.setTimeout(() => {
       document.documentElement.classList.remove('szkpp-home-pending');
     }, 4000);
+  }
+
+  function archiveStateKey() {
+    return ARCHIVE_STATE_KEY;
+  }
+
+  function applyArchiveRestore(saved) {
+    try {
+      const shown = Array.isArray(saved && saved.shown) ? saved.shown : [];
+      const shownSet = new Set(shown);
+      for (const body of document.querySelectorAll('#problemgroups .problemgroup-body.collapse')) {
+        if (!shownSet.has(body.id)) continue;
+        body.classList.add('show');
+        for (const toggle of document.querySelectorAll('.collapse-toggle[href]')) {
+          if (toggle.getAttribute('href') === '#' + body.id) {
+            toggle.classList.remove('collapsed');
+            toggle.setAttribute('aria-expanded', 'true');
+          }
+        }
+      }
+      if (saved && Number.isFinite(saved.scrollY)) {
+        const y = saved.scrollY;
+        const restoreScroll = () => window.scrollTo(0, y);
+        restoreScroll();
+        if (document.readyState === 'complete') requestAnimationFrame(restoreScroll);
+        else window.addEventListener('load', () => requestAnimationFrame(restoreScroll), { once: true });
+      }
+    } finally {
+      if (document.documentElement) document.documentElement.classList.remove('szkpp-archive-restore-pending');
+    }
+  }
+
+  function saveArchiveState() {
+    if (!IS_ARCHIVE) return;
+    try {
+      const shown = Array.from(document.querySelectorAll('#problemgroups .problemgroup-body.collapse.show'))
+        .map((el) => el.id)
+        .filter(Boolean);
+      sessionStorage.setItem(archiveStateKey(), JSON.stringify({ shown, scrollY: Math.round(window.scrollY) }));
+    } catch (err) {
+      /* ignore storage errors */
+    }
+  }
+
+  let archiveRestoreState = null;
+  if (IS_ARCHIVE) {
+    try {
+      archiveRestoreState = JSON.parse(sessionStorage.getItem(archiveStateKey()) || 'null');
+    } catch (err) {
+      archiveRestoreState = null;
+    }
+    if (archiveRestoreState && Array.isArray(archiveRestoreState.shown)) {
+      try {
+        history.scrollRestoration = 'manual';
+      } catch (err) {
+        /* ignore */
+      }
+      const markPending = () => {
+        if (!document.documentElement) return false;
+        document.documentElement.classList.add('szkpp-archive-restore-pending');
+        return true;
+      };
+      if (!markPending()) {
+        const observer = new MutationObserver(() => {
+          if (markPending()) observer.disconnect();
+        });
+        observer.observe(document, { childList: true });
+      }
+      window.setTimeout(() => {
+        if (document.documentElement) document.documentElement.classList.remove('szkpp-archive-restore-pending');
+      }, 3000);
+    }
+    document.addEventListener(
+      'click',
+      (event) => {
+        const target = event.target;
+        const anchor = target && typeof target.closest === 'function' ? target.closest('a[href]') : null;
+        if (!anchor) return;
+        try {
+          const url = new URL(anchor.getAttribute('href') || '', location.href);
+          if (url.origin === location.origin && parseTaskUrl(url.pathname)) saveArchiveState();
+        } catch (err) {
+          /* ignore invalid links */
+        }
+      },
+      true
+    );
+    window.addEventListener('pagehide', saveArchiveState);
+  }
+
+  if (IS_ARCHIVE && archiveRestoreState) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => applyArchiveRestore(archiveRestoreState), { once: true });
+    } else {
+      applyArchiveRestore(archiveRestoreState);
+    }
   }
 
   const PIN_ICON =
@@ -928,6 +1026,8 @@
     const byName = new Map();
     const byCode = new Map();
     const byContestCode = new Map();
+    const psByName = new Map();
+    const psByCode = new Map();
     const add = (map, key, entry) => {
       let info = map.get(key);
       if (!info) {
@@ -947,8 +1047,12 @@
         add(byCode, entry.c.toLowerCase(), entry);
         if (entry.cs) add(byContestCode, entry.cs.toLowerCase() + '\u0000' + entry.c.toLowerCase(), entry);
       }
+      if (!entry.cs) {
+        add(psByName, entry.t.toLowerCase(), entry);
+        if (entry.c) add(psByCode, entry.c.toLowerCase(), entry);
+      }
     }
-    return { byName, byCode, byContestCode };
+    return { byName, byCode, byContestCode, psByName, psByCode };
   }
 
   function getTaskStatus(item, stats) {
@@ -962,9 +1066,12 @@
     let info = null;
     if (item.contestSlug && item.code) {
       info = stats.byContestCode.get(String(item.contestSlug).toLowerCase() + '\u0000' + String(item.code).toLowerCase()) || null;
+    } else if (item.key) {
+      info = stats.psByName.get(nameKey) || null;
+      if (!info && item.code) info = stats.psByCode.get(String(item.code).toLowerCase()) || null;
     } else {
       info = stats.byName.get(nameKey);
-      if (!info && item.code) info = stats.byCode.get(String(item.code).toLowerCase());
+      if (!info && item.code) info = stats.byCode.get(String(item.code).toLowerCase()) || null;
     }
     if (!info) return { state: 'new', label: 'Nie rozpoczęte', icon: STATUS_TODO_ICON, pill: null };
     if (info.solved) {

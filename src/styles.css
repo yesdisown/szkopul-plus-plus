@@ -1174,6 +1174,10 @@ tr:focus-within .szkpp-virtual-toggle,
   opacity: 0.6;
 }
 
+html.szkpp-archive-restore-pending #problemgroups {
+  visibility: hidden;
+}
+
 .szkpp-virtual-toggle.is-added {
   color: #0d6efd;
 }

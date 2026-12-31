@@ -2918,6 +2918,21 @@
     return null;
   }
 
+  function getProblemsetBackTarget() {
+    const fallback = { href: '/problemset/', label: 'Baza zadań' };
+    try {
+      if (!document.referrer) return fallback;
+      const ref = new URL(document.referrer);
+      if (ref.origin !== ORIGIN) return fallback;
+      if (/^\/task_archive(?:\/|$)/.test(ref.pathname)) {
+        return { href: ref.pathname + ref.search + ref.hash, label: 'Archiwum zadań' };
+      }
+    } catch (err) {
+      /* ignore invalid referrer */
+    }
+    return fallback;
+  }
+
   function setupProblemsetRoute(route, settings) {
     const navContent = route.navContent;
     const titleEl = route.title;
@@ -2940,7 +2955,8 @@
 
     const header = document.createElement('header');
     header.className = 'szkpp-task-head szkpp-task-problemset-head';
-    const back = makeBackLink('/problemset/', 'Baza zadań');
+    const backTarget = getProblemsetBackTarget();
+    const back = makeBackLink(backTarget.href, backTarget.label);
     if (isPdf) {
       const h1 = titleEl.querySelector('h1');
       const titleText = h1 ? clean(h1.textContent) : '';
