@@ -289,6 +289,26 @@
       .replace(/^\n+|\n+$/g, '');
   }
 
+  function pdfSegmentCharWidth(segment) {
+    if (!segment || !segment.text || !Number.isFinite(segment.x) || !Number.isFinite(segment.x2)) return 0;
+    const width = segment.x2 - segment.x;
+    return width > 0 ? width / segment.text.length : 0;
+  }
+
+  function formatPdfIndentedLines(entries) {
+    const present = entries.filter((entry) => entry && entry.text);
+    if (!present.length) return [];
+    const xs = present.map((entry) => entry.x).filter((x) => Number.isFinite(x));
+    const baseX = xs.length ? Math.min(...xs) : 0;
+    return present.map((entry) => {
+      let indent = 0;
+      if (Number.isFinite(entry.x) && entry.charW > 0) {
+        indent = Math.max(0, Math.min(200, Math.round((entry.x - baseX) / entry.charW)));
+      }
+      return ' '.repeat(indent) + entry.text;
+    });
+  }
+
   function extractPdfTwoColumn(rows) {
     const examples = [];
     const consumed = new Set();
@@ -375,6 +395,7 @@
       const rightX = rightSegs[0].x;
       const boundary = (leftHeaderX2 + rightX) / 2;
       const block = [];
+      let blockLeftX = null;
       let j = i + 1;
       let stopY = null;
       for (; j < rows.length; j++) {
@@ -382,6 +403,14 @@
         if (r.page !== undefined && r.page !== row.page) break;
         if (r.segs.length >= 2 && pdfHeaderMatch(r.segs[0].text, r.segs[1].text)) break;
         if (block.length && block[block.length - 1].y - r.y > 48) break;
+        if (
+          r.segs.some(
+            (segment) => segment.x < boundary - 1 && Number.isFinite(segment.x2) && segment.x2 > boundary + 1
+          )
+        ) {
+          stopY = r.y;
+          break;
+        }
         const textAll = r.text;
         const nt = normalizeForMatch(textAll);
         if (isFootnoteLine(textAll)) {
@@ -402,17 +431,33 @@
           stopY = r.y;
           break;
         }
-        const left = r.segs
-          .filter((segment) => segment.x < boundary)
+        const firstLeftSeg = r.segs.find((segment) => segment.x < boundary);
+        if (firstLeftSeg && blockLeftX !== null && firstLeftSeg.x < blockLeftX - 1.5) {
+          stopY = r.y;
+          break;
+        }
+        const leftSegs = r.segs.filter((segment) => segment.x < boundary);
+        const rightSegs = r.segs.filter((segment) => segment.x >= boundary);
+        const left = leftSegs
           .map((segment) => segment.text)
           .join(' ')
           .trim();
-        const right = r.segs
-          .filter((segment) => segment.x >= boundary)
+        const right = rightSegs
           .map((segment) => segment.text)
           .join(' ')
           .trim();
-        block.push({ left, right, y: r.y });
+        const leftHead = leftSegs.find((segment) => segment.text) || null;
+        const rightHead = rightSegs.find((segment) => segment.text) || null;
+        if (firstLeftSeg && blockLeftX === null) blockLeftX = firstLeftSeg.x;
+        block.push({
+          left,
+          right,
+          leftX: leftHead ? leftHead.x : null,
+          rightX: rightHead ? rightHead.x : null,
+          leftCharW: pdfSegmentCharWidth(leftHead),
+          rightCharW: pdfSegmentCharWidth(rightHead),
+          y: r.y,
+        });
       }
       if (stopY !== null) {
         while (block.length && block[block.length - 1].y - stopY < 8 && block[block.length - 1].left === '') {
@@ -438,8 +483,12 @@
           };
           examples.push(current);
         }
-        if (item.left) current.inputLines.push(item.left);
-        if (item.right) current.outputLines.push(item.right);
+        if (item.left) {
+          current.inputLines.push({ text: item.left, x: item.leftX, charW: item.leftCharW });
+        }
+        if (item.right) {
+          current.outputLines.push({ text: item.right, x: item.rightX, charW: item.rightCharW });
+        }
         if (prevRow && Math.abs(prevRow.y - item.y) > 1) {
           const gap = Math.abs(prevRow.y - item.y);
           if (gap < 40) lineGap = lineGap ? Math.min(lineGap, gap) : gap;
@@ -452,8 +501,8 @@
 
     const out = [];
     for (const example of examples) {
-      const input = cleanPdfBlock(example.inputLines);
-      const output = cleanPdfBlock(example.outputLines);
+      const input = cleanPdfBlock(formatPdfIndentedLines(example.inputLines));
+      const output = cleanPdfBlock(formatPdfIndentedLines(example.outputLines));
       if (input && output) out.push({ name: example.name || '', input, output });
     }
     for (const example of dualOut) out.push(example);
