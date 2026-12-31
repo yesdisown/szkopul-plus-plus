@@ -65,29 +65,17 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 
 ## Instalacja
 
-### Chrome Web Store
+[<img src="https://cdn.simpleicons.org/googlechrome/4285F4" width="16" height="16" alt=""> Chrome Web Store](https://chromewebstore.google.com/detail/szkopu%C5%82%2B%2B/oclfdealdkaggicjhckpohkkjedbhekf)
 
-Rozszerzenie jest dostępne w [Chrome Web Store](https://chromewebstore.google.com/detail/szkopu%C5%82%2B%2B/oclfdealdkaggicjhckpohkkjedbhekf).
-
-### Firefox Add-ons
-
-Wersja dla Firefoksa jest w trakcie review w Mozilla Add-ons. Link pojawi się po akceptacji — do tego czasu użyj [instalacji ręcznej](#instalacja-ręczna).
+<img src="https://cdn.simpleicons.org/firefoxbrowser/FF7139" width="16" height="16" alt=""> Firefox Add-ons: w trakcie review, na razie [instalacja ręczna](#instalacja-ręczna)
 
 ## Instalacja ręczna
 
+[<img src="https://cdn.simpleicons.org/googlechrome/4285F4" width="16" height="16" alt=""> Chromium](https://github.com/yesdisown/szkopul-plus-plus/releases): `chrome://extensions` → Developer mode → Load unpacked
+
+<img src="https://cdn.simpleicons.org/firefoxbrowser/FF7139" width="16" height="16" alt=""> Firefox: `about:debugging` → Load Temporary Add-on
+
 Pełna instrukcja: [INSTALL.md](INSTALL.md).
-
-### Chromium
-
-1. Pobierz `.zip` z [GitHub Releases](https://github.com/yesdisown/szkopul-plus-plus/releases) i rozpakuj.
-2. Otwórz `chrome://extensions`, włącz **Developer mode**.
-3. Kliknij **Load unpacked** i wskaż folder z `manifest.json`.
-
-### Firefox
-
-- Wymaga Firefoksa 140+.
-- Tymczasowo: `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** → wybierz `manifest.json` z rozpakowanego `.zip` albo plik `.xpi`.
-- Na stałe zwykły Firefox wymaga podpisanego dodatku z AMO; niepodpisany `.xpi` z GitHub Releases służy do testów/instalacji tymczasowej.
 
 ---
 Projekt był inspirowany i częściowo oparty na [Szkopuł Utils](https://github.com/AdamDuda1/szkopul-utils) autorstwa [Adama Dudy](https://github.com/AdamDuda1).
