@@ -2,6 +2,10 @@
 
 Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 
+[![GitHub release](https://img.shields.io/github/v/release/yesdisown/szkopul-plus-plus)](https://github.com/yesdisown/szkopul-plus-plus/releases)
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/oclfdealdkaggicjhckpohkkjedbhekf?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/szkopu%C5%82%2B%2B/oclfdealdkaggicjhckpohkkjedbhekf)
+[![Firefox Add-ons](https://img.shields.io/badge/firefox%20add--on-pending%20review-FF7139?logo=firefoxbrowser&logoColor=white)](#instalacja)
+
 ## Funkcje:
 
 - Odświeżona, wygodniejsza strona główna z listą todo, wyszukiwarką i heatmapą
@@ -58,6 +62,16 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
   <br>
   <sub><em>tejtex mode 🔥🔥🔥</em></sub>
 </p>
+
+## Instalacja
+
+### Chrome Web Store
+
+Rozszerzenie jest dostępne w [Chrome Web Store](https://chromewebstore.google.com/detail/szkopu%C5%82%2B%2B/oclfdealdkaggicjhckpohkkjedbhekf).
+
+### Firefox Add-ons
+
+Wersja dla Firefoksa jest w trakcie review w Mozilla Add-ons. Link pojawi się po akceptacji — do tego czasu użyj [instalacji ręcznej](#instalacja-ręczna).
 
 ## Instalacja ręczna
 
