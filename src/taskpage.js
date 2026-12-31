@@ -2380,6 +2380,13 @@
           if (!response.ok) throw new Error('http_' + response.status);
           const items = parseTaskSubmissions(doc, ctx);
           loaded = true;
+          if (!items.length) {
+            if (lastSignature !== '\u0000empty') {
+              renderMessage('Brak zgłoszeń do tego zadania.');
+              lastSignature = '\u0000empty';
+            }
+            return;
+          }
           const signature = items
             .map((item) =>
               [item.id, item.status, item.token, item.tone, item.pending ? '1' : '0', item.resultPending ? '1' : '0', item.score, item.date, item.href].join('\u0001')
@@ -2390,10 +2397,6 @@
             return;
           }
           lastSignature = signature;
-          if (!items.length) {
-            renderMessage('Brak zgłoszeń do tego zadania.');
-            return;
-          }
           pendingTimers.clear();
           renderItems(items);
           updateTimers();
