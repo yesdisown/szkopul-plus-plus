@@ -2182,9 +2182,7 @@ body.szkpp-task-contest .szkpp-task-panel {
 
 .szkpp-test-pre {
   margin: 0;
-  max-height: 220px;
   padding: 8px 32px 8px 10px;
-  overflow: auto;
   border: 1px solid transparent;
   border-radius: 4px;
   background: var(--bs-tertiary-bg, #f8f9fa);
@@ -2194,8 +2192,6 @@ body.szkpp-task-contest .szkpp-task-panel {
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  overflow-x: hidden;
-  scrollbar-width: none;
   tab-size: 4;
 }
 

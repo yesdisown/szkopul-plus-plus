@@ -550,10 +550,37 @@
     return out;
   }
 
+  function extractPdfFooterRows(rows, pageHeight) {
+    if (!pageHeight) return rows;
+    const out = [];
+    let inFooter = false;
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const yFrac = (pageHeight - row.y) / pageHeight;
+      if (!inFooter && yFrac > 0.85) {
+        const norm = normalizeForMatch(row.text).replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim();
+        const hasFractionMarker = row.segs.some((seg) =>
+          /^(?:strona\s*)?\d+\s*\/\s*\d+$/.test(normalizeForMatch(seg.text).replace(/[–—]/g, '-').trim())
+        );
+        const isOiFooter =
+          /olimpiada informatyczna|oi\.edu\.pl|ministerstw\w* edukacji|organizacja i przeprowadzenie olimpiad|szkolnych 20\d\d\/20\d\d/.test(
+            norm
+          );
+        const isIsolatedPageNumber =
+          isPageNumberLine(row.text) && (!rows[i - 1] || rows[i - 1].y - row.y > 40);
+        if (isOiFooter || hasFractionMarker || isIsolatedPageNumber) inFooter = true;
+      }
+      if (!inFooter) out.push(row);
+    }
+    return out;
+  }
+
   function extractTestsFromTextContents(textContents) {
     const rows = [];
-    textContents.forEach((textContent, pageIndex) => {
-      const pageRows = pdfLinesFromItems(textContent.items);
+    textContents.forEach((entry, pageIndex) => {
+      const items = Array.isArray(entry) ? entry : entry.items;
+      const pageHeight = Array.isArray(entry) ? 0 : Number(entry.pageHeight) || 0;
+      const pageRows = extractPdfFooterRows(pdfLinesFromItems(items), pageHeight);
       for (const row of pageRows) row.page = pageIndex;
       rows.push(...pageRows);
     });
@@ -599,7 +626,9 @@
     const pages = Math.min(doc.numPages, MAX_PDF_PAGES);
     for (let page = 1; page <= pages; page++) {
       const pageProxy = await doc.getPage(page);
-      textContents.push(await pageProxy.getTextContent());
+      const textContent = await pageProxy.getTextContent();
+      const viewport = pageProxy.getViewport({ scale: 1 });
+      textContents.push({ items: textContent.items, pageHeight: viewport.height });
     }
     return extractTestsFromTextContents(textContents);
   }
@@ -991,6 +1020,10 @@
       list.push(entry);
     }
 
+    function footerKey(text) {
+      return normalizeForMatch(text).replace(/\s+/g, ' ').trim();
+    }
+
     const headerOcc = new Map();
     const footerOcc = new Map();
     const anyOcc = new Map();
@@ -999,7 +1032,7 @@
         if (!line.norm) continue;
         addOccurrence(anyOcc, line.norm, { index, yFrac: line.yFrac });
         if (line.yFrac < 0.35) addOccurrence(headerOcc, line.norm, { index, yFrac: line.yFrac });
-        if (line.yFrac > 0.78) addOccurrence(footerOcc, line.norm, { index, yFrac: line.yFrac });
+        if (line.yFrac > 0.78) addOccurrence(footerOcc, footerKey(line.text), { index, yFrac: line.yFrac });
       }
     });
 
@@ -1069,13 +1102,33 @@
         }
       }
 
-      const footerLines = page.lines.filter((line) => {
+      const footerLines = page.lines.filter((line, lineIndex) => {
         if (line.yFrac < 0.78 || !line.text.trim()) return false;
-        if (repeatedIn(footerOcc, line, index)) return true;
+        const fkey = footerKey(line.text);
+        const occurrences = footerOcc.get(fkey);
+        if (
+          occurrences &&
+          occurrences.some(
+            (occurrence) => occurrence.index !== index && Math.abs(occurrence.yFrac - line.yFrac) < 0.04
+          )
+        ) {
+          return true;
+        }
+        const value = normalizeForMatch(line.text).replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim();
+        if (
+          /olimpiada informatyczna|oi\.edu\.pl|ministerstw\w* edukacji|organizacja i przeprowadzenie olimpiad|szkolnych 20\d\d\/20\d\d/.test(
+            value
+          ) ||
+          /\b\d+\s*\/\s*\d+\b/.test(value)
+        ) {
+          return true;
+        }
         if (!isPageNumberLine(line.text)) return false;
         const normalized = normalizeForMatch(line.text);
         const explicit = /strona|str\.|\d\s*(?:z|\/)\s*\d/.test(normalized);
-        return line.yFrac > 0.88 || explicit;
+        if (explicit) return true;
+        const prev = page.lines[lineIndex - 1];
+        return !prev || line.top - prev.bottom > 24;
       });
       if (footerLines.length) {
         const footerTop = Math.min(...footerLines.map((line) => line.top));
