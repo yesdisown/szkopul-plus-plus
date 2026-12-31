@@ -55,6 +55,10 @@
   const virtualTimer = $('virtual-timer');
   const virtualStop = $('virtual-stop');
   const virtualRunTaskList = $('virtual-run-task-list');
+  const navbarVersion = $('navbar-version');
+  const runtime = (globalThis.browser && globalThis.browser.runtime) || (globalThis.chrome && globalThis.chrome.runtime);
+  const extensionVersion = runtime && typeof runtime.getManifest === 'function' ? runtime.getManifest().version : '';
+  if (extensionVersion) navbarVersion.textContent = extensionVersion;
   const warnModal = $('virtual-warn-modal');
   const warnEnable = $('virtual-warn-enable');
   const warnSkip = $('virtual-warn-skip');

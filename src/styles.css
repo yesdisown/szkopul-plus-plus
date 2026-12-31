@@ -2824,3 +2824,165 @@ html[data-darkreader-scheme="dark"] body.szkpp-task-page .szkpp-task-problemset-
 .szkpp-sub-timer {
   font-variant-numeric: tabular-nums;
 }
+
+/* Update notice shown on the Szkopul home page. */
+.szkpp-whatsnew-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.szkpp-whatsnew-card {
+  position: relative;
+  width: min(100%, 460px);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  border: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.175));
+  border-radius: 6px;
+  background: var(--bs-body-bg, #fff);
+  color: var(--bs-body-color, #212529);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.szkpp-whatsnew-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--bs-secondary-color, #6c757d);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.szkpp-whatsnew-close:hover,
+.szkpp-whatsnew-close:focus-visible {
+  background: var(--bs-tertiary-bg, #f8f9fa);
+  color: var(--bs-body-color, #212529);
+}
+
+.szkpp-whatsnew-close:focus-visible {
+  outline: 2px solid var(--bs-primary, #0d6efd);
+  outline-offset: 1px;
+}
+
+.szkpp-whatsnew-body {
+  padding: 24px 28px 24px;
+}
+
+.szkpp-whatsnew-title {
+  margin: 0 36px 16px 0;
+  color: inherit;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.szkpp-whatsnew-subtitle {
+  margin: 0 0 8px;
+  color: var(--bs-secondary-color, #6c757d);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.szkpp-whatsnew-version {
+  margin: 16px 0 6px;
+  color: var(--bs-secondary-color, #6c757d);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.szkpp-whatsnew-version:first-of-type {
+  margin-top: 0;
+}
+
+.szkpp-whatsnew-list {
+  margin: 0 0 20px;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.szkpp-whatsnew-list li + li {
+  margin-top: 6px;
+}
+
+.szkpp-whatsnew-link {
+  color: var(--bs-link-color, #0d6efd);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.szkpp-whatsnew-link:hover,
+.szkpp-whatsnew-link:focus-visible {
+  color: var(--bs-link-hover-color, #0a58ca);
+}
+
+.szkpp-whatsnew-link:focus-visible {
+  outline: 2px solid var(--bs-primary, #0d6efd);
+  outline-offset: 2px;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-whatsnew-card,
+html[data-bs-theme="dark"] .szkpp-whatsnew-card {
+  border-color: #383d3f;
+  background: #181a1b;
+  color: #d1cdc7;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-whatsnew-close,
+html[data-bs-theme="dark"] .szkpp-whatsnew-close {
+  color: #a29c92;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-whatsnew-close:hover,
+html[data-darkreader-scheme="dark"] .szkpp-whatsnew-close:focus-visible,
+html[data-bs-theme="dark"] .szkpp-whatsnew-close:hover,
+html[data-bs-theme="dark"] .szkpp-whatsnew-close:focus-visible {
+  background: #202426;
+  color: #e8e6e7;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-whatsnew-title,
+html[data-bs-theme="dark"] .szkpp-whatsnew-title {
+  color: #e8e6e7;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-whatsnew-subtitle,
+html[data-darkreader-scheme="dark"] .szkpp-whatsnew-version,
+html[data-bs-theme="dark"] .szkpp-whatsnew-subtitle,
+html[data-bs-theme="dark"] .szkpp-whatsnew-version {
+  color: #a29c92;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-whatsnew-link,
+html[data-bs-theme="dark"] .szkpp-whatsnew-link {
+  color: #9fc3ff;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-whatsnew-link:hover,
+html[data-darkreader-scheme="dark"] .szkpp-whatsnew-link:focus-visible,
+html[data-bs-theme="dark"] .szkpp-whatsnew-link:hover,
+html[data-bs-theme="dark"] .szkpp-whatsnew-link:focus-visible {
+  color: #cfe0ff;
+}
+
+html.szkpp-newyear .szkpp-whatsnew-card {
+  border-color: #202024;
+  background: #000;
+  color: #e8eaed;
+}

@@ -1258,6 +1258,101 @@
     }
   }
 
+  function showHomeUpdateNotice() {
+    const WhatsNew = globalThis.SzkopulPPWhatsNew;
+    const runtime =
+      (globalThis.browser && globalThis.browser.runtime) || (globalThis.chrome && globalThis.chrome.runtime);
+    const version =
+      runtime && typeof runtime.getManifest === 'function' ? runtime.getManifest().version : '';
+    if (!WhatsNew || !version) return;
+    return Promise.all([
+      SPP.read('seenHomeVersion', '').catch(() => ''),
+      SPP.hasStoredData().catch(() => false),
+    ]).then(([seenVersion, hasData]) => {
+        if (seenVersion === version) return;
+        if (!seenVersion && !hasData) {
+          SPP.write('seenHomeVersion', version).catch(() => {});
+          return;
+        }
+        const releases = WhatsNew.changesSince(seenVersion, version);
+        if (!releases.length) {
+          SPP.write('seenHomeVersion', version).catch(() => {});
+          return;
+        }
+        if (document.querySelector('.szkpp-whatsnew-backdrop')) return;
+
+        const backdrop = document.createElement('div');
+        backdrop.className = 'szkpp-whatsnew-backdrop';
+        const card = document.createElement('div');
+        card.className = 'szkpp-whatsnew-card';
+        card.setAttribute('role', 'dialog');
+        card.setAttribute('aria-modal', 'true');
+        card.setAttribute('aria-labelledby', 'szkpp-whatsnew-title');
+
+        const closeButton = document.createElement('button');
+        closeButton.type = 'button';
+        closeButton.className = 'szkpp-whatsnew-close';
+        closeButton.title = 'Zamknij';
+        closeButton.setAttribute('aria-label', 'Zamknij');
+        closeButton.innerHTML =
+          '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/></svg>';
+        const close = () => {
+          backdrop.remove();
+          SPP.write('seenHomeVersion', version).catch(() => {});
+        };
+        closeButton.addEventListener('click', close);
+
+        const body = document.createElement('div');
+        body.className = 'szkpp-whatsnew-body';
+
+        const title = document.createElement('h2');
+        title.className = 'szkpp-whatsnew-title';
+        title.id = 'szkpp-whatsnew-title';
+        title.textContent = 'Szkopuł++ został zaktualizowany do ' + version + '!';
+
+        const subtitle = document.createElement('p');
+        subtitle.className = 'szkpp-whatsnew-subtitle';
+        subtitle.textContent = 'Co nowego';
+
+        for (const release of releases) {
+          if (releases.length > 1) {
+            const releaseVersion = document.createElement('p');
+            releaseVersion.className = 'szkpp-whatsnew-version';
+            releaseVersion.textContent = 'v' + release.version;
+            body.appendChild(releaseVersion);
+          }
+          const list = document.createElement('ul');
+          list.className = 'szkpp-whatsnew-list';
+          for (const item of release.items) {
+            const li = document.createElement('li');
+            li.textContent = item;
+            list.appendChild(li);
+          }
+          body.appendChild(list);
+        }
+
+        const changelog = document.createElement('a');
+        changelog.className = 'szkpp-whatsnew-link';
+        changelog.href = WhatsNew.CHANGELOG_URL;
+        changelog.target = '_blank';
+        changelog.rel = 'noopener';
+        changelog.textContent = 'Pełny changelog';
+
+        body.prepend(subtitle);
+        body.prepend(title);
+        body.appendChild(changelog);
+        card.append(closeButton, body);
+        backdrop.appendChild(card);
+        document.body.appendChild(backdrop);
+        const onKeydown = (event) => {
+          if (event.key !== 'Escape') return;
+          document.removeEventListener('keydown', onKeydown);
+          close();
+        };
+        document.addEventListener('keydown', onKeydown);
+      });
+  }
+
   async function initHome(initialSettings) {
     const container = document.querySelector('.szkopul-dashboard__container.body, .container.body');
     if (!container || container.dataset.szkppHome) return;
@@ -1980,6 +2075,7 @@
       const currentUser = getUsername();
       if (currentUser) syncActivity(currentUser);
     });
+
   }
 
   function buildHeatmap() {
@@ -2621,6 +2717,7 @@
     if (!IS_HOME && !IS_CONTEST_TASK_QUERY) injectVirtualIcons();
     syncVirtualUi();
     fixContactButton();
+    showHomeUpdateNotice().catch(() => {});
     if (IS_HOME) {
       if (!settings.home.enabled) {
         window.clearTimeout(pendingFallback);

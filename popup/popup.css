@@ -69,6 +69,42 @@ body {
   height: 20px;
 }
 
+.navbar-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.navbar-version {
+  color: var(--navbar-fg);
+  font-size: 12px;
+  line-height: 1;
+  opacity: 0.6;
+}
+
+.navbar-github {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  margin-right: -4px;
+  color: var(--navbar-fg);
+  opacity: 0.7;
+}
+
+.navbar-github:hover,
+.navbar-github:focus-visible {
+  opacity: 1;
+}
+
+.navbar-github:focus-visible {
+  outline: 2px solid var(--switch-on);
+  outline-offset: 1px;
+}
+
 .content {
   padding: 12px;
 }

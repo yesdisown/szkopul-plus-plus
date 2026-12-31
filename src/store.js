@@ -21,6 +21,7 @@
     settings: 'szkpp.settings',
     contestStats: 'szkpp.contestStats',
     virtual: 'szkpp.virtual',
+    seenHomeVersion: 'szkpp.seenHomeVersion',
   };
 
   const DEFAULT_SETTINGS = {
@@ -159,6 +160,17 @@
     return normalized;
   }
 
+  async function hasStoredData() {
+    if (!isContextValid()) return false;
+    try {
+      const keys = Object.values(KEYS);
+      const data = await storageLocal().get(keys);
+      return keys.some((key) => data[key] !== undefined);
+    } catch (err) {
+      return false;
+    }
+  }
+
   function onChange(callback) {
     storageOnChanged().addListener((changes, area) => {
       if (!isContextValid() || area !== 'local') return;
@@ -172,6 +184,7 @@
     read,
     write,
     onChange,
+    hasStoredData,
     readSettings,
     writeSettings,
     normalizeSettings,

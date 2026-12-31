@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "szkopuł++",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Usprawnienia QoL dla Szkopuła.",
   "permissions": ["storage", "declarativeNetRequest"],
   "host_permissions": ["https://szkopul.edu.pl/*"],
@@ -50,7 +50,7 @@
   "content_scripts": [
     {
       "matches": ["https://szkopul.edu.pl/*"],
-      "js": ["src/pdfjs-stream.js", "vendor/pdf.min.js", "src/store.js", "src/virtual.js", "src/taskpage.js", "src/snow.js", "src/spring.js", "src/fireworks.js", "src/content.js"],
+      "js": ["src/pdfjs-stream.js", "vendor/pdf.min.js", "src/store.js", "src/virtual.js", "src/whats-new.js", "src/taskpage.js", "src/snow.js", "src/spring.js", "src/fireworks.js", "src/content.js"],
       "css": ["src/styles.css"],
       "run_at": "document_start"
     }
