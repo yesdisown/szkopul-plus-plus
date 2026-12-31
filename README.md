@@ -17,46 +17,46 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 
 ## Podgląd
 
-### Strona główna
-
 <p align="center">
   <img src="assets/01-home-light.png" alt="Odświeżona strona główna (jasny motyw)" width="820">
+  <br>
+  <sub><em>Odświeżona strona główna (jasny motyw)</em></sub>
 </p>
-
-### Ciemny motyw
 
 <p align="center">
   <img src="assets/06-home-dark.png" alt="Odświeżona strona główna (ciemny motyw)" width="820">
+  <br>
+  <sub><em>Odświeżona strona główna (ciemny motyw)</em></sub>
 </p>
-
-### Nowy widok zadania
 
 <p align="center">
   <img src="assets/02-task-light.png" alt="Odświeżona strona zadania (jasny motyw)" width="820">
+  <br>
+  <sub><em>Odświeżona strona zadania (jasny motyw)</em></sub>
 </p>
-
-### Ciemny motyw zadania
 
 <p align="center">
   <img src="assets/07-task-dark.png" alt="Odświeżona strona zadania (ciemny motyw)" width="820">
+  <br>
+  <sub><em>Odświeżona strona zadania (ciemny motyw)</em></sub>
 </p>
-
-### Ukrywanie wyników
-
-<p align="center">
-  <img src="assets/04-results-hiding.png" alt="Ukrywanie wyników zadań" width="820">
-</p>
-
-### Tryb opsecu
-
-<p align="center">
-  <img src="assets/05-tejtex.png" alt="tejtex mode 🔥🔥🔥" width="820">
-</p>
-
-### Konkursy wirtualne
 
 <p align="center">
   <img src="assets/03-virtual-results.png" alt="Modal wyświetlany po zakończonej wirtualce" width="820">
+  <br>
+  <sub><em>Modal wyświetlany po zakończonej wirtualce</em></sub>
+</p>
+
+<p align="center">
+  <img src="assets/04-results-hiding.png" alt="Ukrywanie wyników zadań" width="820">
+  <br>
+  <sub><em>Ukrywanie wyników zadań</em></sub>
+</p>
+
+<p align="center">
+  <img src="assets/05-tejtex.png" alt="tejtex mode 🔥🔥🔥" width="820">
+  <br>
+  <sub><em>tejtex mode 🔥🔥🔥</em></sub>
 </p>
 
 ## Instalacja
