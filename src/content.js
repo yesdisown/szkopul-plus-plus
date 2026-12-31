@@ -1028,6 +1028,7 @@
     const byContestCode = new Map();
     const psByName = new Map();
     const psByCode = new Map();
+    const psByKey = new Map();
     const add = (map, key, entry) => {
       let info = map.get(key);
       if (!info) {
@@ -1050,9 +1051,10 @@
       if (!entry.cs) {
         add(psByName, entry.t.toLowerCase(), entry);
         if (entry.c) add(psByCode, entry.c.toLowerCase(), entry);
+        if (entry.k) add(psByKey, entry.k, entry);
       }
     }
-    return { byName, byCode, byContestCode, psByName, psByCode };
+    return { byName, byCode, byContestCode, psByName, psByCode, psByKey };
   }
 
   function getTaskStatus(item, stats) {
@@ -1067,8 +1069,7 @@
     if (item.contestSlug && item.code) {
       info = stats.byContestCode.get(String(item.contestSlug).toLowerCase() + '\u0000' + String(item.code).toLowerCase()) || null;
     } else if (item.key) {
-      info = stats.psByName.get(nameKey) || null;
-      if (!info && item.code) info = stats.psByCode.get(String(item.code).toLowerCase()) || null;
+      info = stats.psByKey.get(String(item.key)) || null;
     } else {
       info = stats.byName.get(nameKey);
       if (!info && item.code) info = stats.byCode.get(String(item.code).toLowerCase()) || null;
@@ -1225,6 +1226,10 @@
 
         const rows = parseSubmissions(doc);
         const reachedKnown = onlyNew && Object.keys(rows).some((id) => id in cache.submissions);
+        for (const [id, row] of Object.entries(rows)) {
+          const old = cache.submissions[id];
+          if (old && old.k !== undefined) row.k = old.k;
+        }
         Object.assign(cache.submissions, rows);
         cache.updatedAt = Date.now();
 
@@ -1580,7 +1585,64 @@
       return li;
     }
 
+    let submissionKeysResolving = false;
+
+    async function resolveProblemSubmissionKeys() {
+      if (submissionKeysResolving || !activity.user || !activity.loaded) return;
+      const psItems = state.todo.filter((item) => item.key);
+      if (!psItems.length) return;
+      const names = new Set(psItems.map((item) => cleanTaskTitle(item.name || '').toLowerCase()));
+      const codes = new Set(psItems.filter((item) => item.code).map((item) => String(item.code).toLowerCase()));
+      const pending = Object.entries(activity.submissions || {}).filter(([, entry]) => {
+        if (!entry || entry.cs || entry.k !== undefined) return false;
+        const name = cleanTaskTitle(entry.t || '').toLowerCase();
+        const code = String(entry.c || '').toLowerCase();
+        return names.has(name) || (code && codes.has(code));
+      });
+      if (!pending.length) return;
+      submissionKeysResolving = true;
+      const user = activity.user;
+      try {
+        let changed = false;
+        for (const [id, entry] of pending) {
+          if (!SPP.isContextValid() || activity.user !== user) return;
+          try {
+            const res = await fetch('/s/' + encodeURIComponent(id) + '/', {
+              credentials: 'same-origin',
+              headers: { Accept: 'text/html' },
+            });
+            if (!res.ok) continue;
+            const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+            const link = doc.querySelector('a[href*="/problemset/problem/"]');
+            let key = '';
+            if (link) {
+              try {
+                const match = new URL(link.getAttribute('href') || '', location.origin).pathname.match(
+                  /^\/problemset\/problem\/([^/]+)/
+                );
+                if (match) key = decodeURIComponent(match[1]);
+              } catch (err) {
+                /* ignore malformed links */
+              }
+            }
+            entry.k = key;
+            changed = true;
+          } catch (err) {
+            /* retry on next render */
+          }
+        }
+        if (changed && SPP.isContextValid() && activity.user === user) {
+          const { loaded: _loaded, ...cache } = activity;
+          await SPP.write('activity', cache);
+          if (renderTodoHook) renderTodoHook();
+        }
+      } finally {
+        submissionKeysResolving = false;
+      }
+    }
+
     function renderTodo() {
+      if (activity.user && activity.loaded) resolveProblemSubmissionKeys();
       const stats = computeTaskStats();
       let solvedCount = 0;
       const statuses = new Map();
