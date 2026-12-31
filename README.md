@@ -20,25 +20,25 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 ### Strona główna
 
 <p align="center">
-  <img src="assets/01-home-light.png" alt="Odświeżona strona główna" width="820">
+  <img src="assets/01-home-light.png" alt="Odświeżona strona główna (jasny motyw)" width="820">
 </p>
 
 ### Ciemny motyw
 
 <p align="center">
-  <img src="assets/06-home-dark.png" alt="Ciemny motyw strony głównej" width="820">
+  <img src="assets/06-home-dark.png" alt="Odświeżona strona główna (ciemny motyw)" width="820">
 </p>
 
 ### Nowy widok zadania
 
 <p align="center">
-  <img src="assets/02-task-light.png" alt="Nowy widok zadania z panelem przykładów" width="820">
+  <img src="assets/02-task-light.png" alt="Odświeżona strona zadania (jasny motyw)" width="820">
 </p>
 
 ### Ciemny motyw zadania
 
 <p align="center">
-  <img src="assets/07-task-dark.png" alt="Nowy widok zadania w ciemnym motywie" width="820">
+  <img src="assets/07-task-dark.png" alt="Odświeżona strona zadania (ciemny motyw)" width="820">
 </p>
 
 ### Ukrywanie wyników
@@ -50,13 +50,13 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 ### Tryb opsecu
 
 <p align="center">
-  <img src="assets/05-tejtex.png" alt="Tryb opsecu z tejtexem" width="820">
+  <img src="assets/05-tejtex.png" alt="tejtex mode 🔥🔥🔥" width="820">
 </p>
 
 ### Konkursy wirtualne
 
 <p align="center">
-  <img src="assets/03-virtual-results.png" alt="Wyniki konkursu wirtualnego" width="820">
+  <img src="assets/03-virtual-results.png" alt="Modal wyświetlany po zakończonej wirtualce" width="820">
 </p>
 
 ## Instalacja
