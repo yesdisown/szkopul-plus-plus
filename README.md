@@ -1,4 +1,4 @@
-# szkopuł++
+# <img src="icons/icon256.png" alt="szkopuł++ logo" width="48" height="48"> szkopuł++
 
 Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 
@@ -72,7 +72,5 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 - Wymaga Firefoksa 140+ (Manifest V3 + data collection permissions). Używa `browser.*`, jeśli jest dostępne, w przeciwnym razie `chrome.*`.
 - Instalacja tymczasowa: otwórz `about:debugging#/runtime/this-firefox`, kliknij **Load Temporary Add-on** i wybierz `manifest.json`.
 - Instalacja na stałe: spakuj katalog jako `.xpi` i zainstaluj.
-
-## Podziękowania
 
 Projekt był inspirowany i częściowo oparty na [Szkopuł Utils](https://github.com/AdamDuda1/szkopul-utils) autorstwa [Adama Dudy](https://github.com/AdamDuda1).
