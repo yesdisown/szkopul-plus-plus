@@ -4,7 +4,7 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 
 ## Funkcje:
 
-- Odświeżona strona główna
+- Odświeżona, wygodniejsza strona główna z listą todo, wyszukiwarką i heatmapą
 - Odświeżona strona zadania z szybkim kopiowaniem testów przykładowych
 - Odświeżony renderer PDF z trybem ciemnym i zamianą kilku stron na jedną długą
 - Konkursy wirtualne
@@ -12,7 +12,6 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 - Ilość osób, które rozwiązały dane zadanie w konkursie
 - Ukrywanie wyników zadań
 - Ciemniejszy tryb ciemny
-- heatmapa 🔥
 - Tryb opsec 🔥🔥🔥
 - TRYB TEJTEX 🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥
 
