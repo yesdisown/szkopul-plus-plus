@@ -1032,7 +1032,7 @@
         line.yFrac < 0.23 &&
         line.text.length >= 4 &&
         line.text.length <= 140 &&
-        existsOnOtherPage(anyOcc, line, index)
+        repeatedIn(anyOcc, line, index)
       ) {
         return true;
       }
@@ -1141,7 +1141,7 @@
         }
       }
       const maxRuleHeight = Math.max(2, Math.round(analysisHeight * 0.007));
-      const isRuleBand = (start, end, minSpan = 0.3) => {
+      const isRuleBand = (start, end, minSpan = 0.85) => {
         if (end - start + 1 > maxRuleHeight) return false;
         const covered = new Uint8Array(analysisWidth);
         for (let y = start; y <= end; y++) {
@@ -1161,7 +1161,7 @@
         if (minX < 0) return false;
         const span = maxX - minX + 1;
         if (span < analysisWidth * minSpan) return false;
-        return count / span >= 0.75;
+        return count / span >= 0.92;
       };
       const headerRuleBands = [];
       for (let y = 0; y < analysisHeight; ) {
@@ -1172,7 +1172,7 @@
         let end = y;
         while (end + 1 < analysisHeight && rowHasInk[end + 1]) end++;
         const frac = y / analysisHeight;
-        if (frac > 0.03 && frac < 0.22 && isRuleBand(y, end, 0.6)) headerRuleBands.push([y, end]);
+        if (frac > 0.03 && frac < 0.22 && isRuleBand(y, end)) headerRuleBands.push([y, end]);
         y = end + 1;
       }
       if (headerRuleBands.length) {
