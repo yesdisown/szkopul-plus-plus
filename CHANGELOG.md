@@ -7,9 +7,6 @@
 - Stopki PDF są przycinane bez ucinania ostatniej linii przykładu i nie trafiają do listy przykładów.
 - Długie przykłady w panelu zadania pokazują się w całości.
 
-### Added
-- Automatyczne wydania na GitHubie po wypchnięciu tagu `v*`.
-
 ## 0.4.3 — 2026-12-31
 
 ### Added

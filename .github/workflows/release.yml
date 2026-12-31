@@ -45,6 +45,9 @@ jobs:
           body = '\n'.join(lines).strip()
           if not body:
               sys.exit(f"CHANGELOG.md section for {version} is empty")
+          install = pathlib.Path('INSTALL.md').read_text(encoding='utf-8').splitlines()
+          install = ['#' + line if line.startswith('#') else line for line in install]
+          body += '\n\n---\n\n' + '\n'.join(install).strip()
           pathlib.Path('release-notes.md').write_text(body + '\n', encoding='utf-8')
           PY
 
@@ -54,7 +57,7 @@ jobs:
           VERSION="$version" python3 - <<'PY'
           import os, pathlib, zipfile
           root = pathlib.Path('.')
-          files = ['manifest.json', 'CHANGELOG.md', 'LICENSE']
+          files = ['manifest.json', 'CHANGELOG.md', 'INSTALL.md', 'LICENSE']
           for d in ('icons', 'popup', 'rules', 'src', 'vendor'):
               files += [str(p) for p in sorted((root / d).rglob('*')) if p.is_file()]
           version = os.environ['VERSION']

@@ -11,7 +11,6 @@
         'PDF-y i wyszukiwanie przykładów działają w Firefoksie.',
         'Stopki PDF są przycinane bez ucinania ostatniej linii przykładu i nie trafiają do listy przykładów.',
         'Długie przykłady w panelu zadania pokazują się w całości.',
-        'Automatyczne wydania na GitHubie po wypchnięciu tagu v*.',
       ],
     },
     {

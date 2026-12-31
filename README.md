@@ -61,17 +61,19 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl):
 
 ## Instalacja
 
+Pełna instrukcja: [INSTALL.md](INSTALL.md).
+
 ### Chromium
 
-1. Otwórz adres `chrome://extensions`
-2. Włącz **Developer mode**.
-3. Naciśnij **Load unpacked** i wybierz folder zawierający rozszerzenie.
+1. Pobierz `.zip` z [GitHub Releases](https://github.com/yesdisown/szkopul-plus-plus/releases) i rozpakuj.
+2. Otwórz `chrome://extensions`, włącz **Developer mode**.
+3. Kliknij **Load unpacked** i wskaż folder z `manifest.json`.
 
 ### Firefox
 
-- Wymaga Firefoksa 140+ (Manifest V3 + data collection permissions). Używa `browser.*`, jeśli jest dostępne, w przeciwnym razie `chrome.*`.
-- Instalacja tymczasowa: otwórz `about:debugging#/runtime/this-firefox`, kliknij **Load Temporary Add-on** i wybierz `manifest.json`.
-- Instalacja na stałe: spakuj katalog jako `.xpi` i zainstaluj.
+- Wymaga Firefoksa 140+.
+- Tymczasowo: `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** → wybierz `manifest.json` z rozpakowanego `.zip` albo plik `.xpi`.
+- Na stałe zwykły Firefox wymaga podpisanego dodatku z AMO; niepodpisany `.xpi` z GitHub Releases służy do testów/instalacji tymczasowej.
 
 ---
 Projekt był inspirowany i częściowo oparty na [Szkopuł Utils](https://github.com/AdamDuda1/szkopul-utils) autorstwa [Adama Dudy](https://github.com/AdamDuda1).
