@@ -2325,7 +2325,7 @@ body.szkpp-task-contest .szkpp-task-panel {
   border: 1px solid transparent;
   border-radius: 4px;
   background: transparent;
-  color: var(--bs-body-color, #212529);
+  color: inherit;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   font-size: 12.5px;
   line-height: 1.45;
@@ -2358,10 +2358,10 @@ body.szkpp-task-contest .szkpp-task-panel {
   padding: 8px 10px;
   border: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.125));
   border-radius: 4px;
-  background: transparent;
-  color: transparent;
+  background-color: transparent !important;
+  color: transparent !important;
   caret-color: var(--bs-body-color, #212529);
-  -webkit-text-fill-color: transparent;
+  -webkit-text-fill-color: transparent !important;
   white-space: pre;
   overflow: auto;
   resize: vertical;
@@ -2386,6 +2386,9 @@ body.szkpp-task-contest .szkpp-task-panel {
   border-color: var(--bs-link-color, #0d6efd);
   outline: 2px solid rgba(13, 110, 253, 0.25);
   outline-offset: 0;
+  background-color: transparent !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
 }
 
 .szkpp-tok-comment {
@@ -3082,9 +3085,14 @@ html[data-darkreader-scheme="dark"] .szkpp-code-highlight {
   color: #d1cdc7;
 }
 
-html[data-darkreader-scheme="dark"] .szkpp-code-editor .szkpp-submit-code {
-  border-color: #3d464a;
-  caret-color: #d1cdc7;
+html[data-darkreader-scheme="dark"] .szkpp-code-editor .szkpp-submit-code,
+html[data-darkreader-scheme="dark"] .szkpp-code-editor .szkpp-submit-code:focus {
+  border-color: #3d464a !important;
+  background-color: transparent !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  caret-color: #d1cdc7 !important;
+  box-shadow: none !important;
 }
 
 html[data-darkreader-scheme="dark"] .szkpp-code-editor .szkpp-submit-code::placeholder {
@@ -3117,7 +3125,12 @@ html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-code-highlight {
   color: #e8eaed;
 }
 
-html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-code-editor .szkpp-submit-code {
-  border-color: #2c2c35;
-  caret-color: #e8eaed;
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-code-editor .szkpp-submit-code,
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-code-editor .szkpp-submit-code:focus {
+  border-color: #2c2c35 !important;
+  background-color: transparent !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  caret-color: #e8eaed !important;
+  box-shadow: none !important;
 }
