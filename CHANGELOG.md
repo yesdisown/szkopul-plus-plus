@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 (2027-01-01)
+
+### Added
+- Edytor kodu z lekkim podświetlaniem składni, automatycznym domykaniem nawiasów i wcięciami.
+- Zapamiętywanie szkicu kodu per zadanie oraz globalny wybór języka programowania.
+- Animacja pilla po zdobyciu maksymalnej liczby punktów za zadanie.
+
+### Fixed
+- Przykłady z PDF zachowują wcięcia, nie wciągają wyjaśnień do danych wejściowych i poprawnie pomijają powtarzane stopki.
+
 ## 0.4.4 (2026-12-31)
 
 ### Fixed

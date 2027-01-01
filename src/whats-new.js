@@ -6,6 +6,15 @@
   const CHANGELOG_URL = GITHUB_URL + '/blob/main/CHANGELOG.md';
   const RELEASES = [
     {
+      version: '0.5.0',
+      items: [
+        'Edytor kodu z lekkim podświetlaniem składni, automatycznym domykaniem nawiasów i wcięciami.',
+        'Zapamiętywanie szkicu kodu per zadanie oraz globalny wybór języka programowania.',
+        'Animacja pilla po zdobyciu maksymalnej liczby punktów za zadanie.',
+        'Przykłady z PDF zachowują wcięcia, nie wciągają wyjaśnień do danych wejściowych i poprawnie pomijają powtarzane stopki.',
+      ],
+    },
+    {
       version: '0.4.4',
       items: [
         'PDF-y i wyszukiwanie przykładów działają w Firefoksie.',

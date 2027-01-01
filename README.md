@@ -10,6 +10,7 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl)
 
 - Odświeżona, wygodniejsza strona główna z listą todo, wyszukiwarką i heatmapą
 - Odświeżona strona zadania z szybkim kopiowaniem testów przykładowych
+- Edytor kodu przy wysyłaniu z podświetlaniem składni, draftami i pamięcią języka
 - Odświeżony renderer PDF z trybem ciemnym i zamianą kilku stron na jedną długą
 - Konkursy wirtualne
 - Lista zadań do zrobienia

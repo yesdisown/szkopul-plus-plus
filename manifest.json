@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "szkopuł++",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "description": "Usprawnienia QoL dla Szkopuła.",
   "permissions": ["storage", "declarativeNetRequest"],
   "host_permissions": ["https://szkopul.edu.pl/*"],
