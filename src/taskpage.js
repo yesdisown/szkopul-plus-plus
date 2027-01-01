@@ -2216,6 +2216,13 @@
     return 'neutral';
   }
 
+  function isMaxScoreSubmission(item) {
+    if (!item || item.resultPending) return false;
+    const token = item.token || '';
+    if (/^OK(?:0|25|50|75)$/.test(token)) return false;
+    return /^OK(?:100)?$/.test(token) || token === 'INI_OK';
+  }
+
   function scoreBadgeVariant(item) {
     const raw = String(item.score || '').trim();
     if (!raw) return 'secondary';
@@ -2326,8 +2333,10 @@
     let pollTimer = 0;
     let tickTimer = 0;
     let lastSignature = '';
+    let submissionsRenderedOnce = false;
     const pendingTimers = new Map();
     const seenAt = new Map();
+    const lastMaxScore = new Map();
 
     function renderMessage(text, onRetry) {
       listEl.replaceChildren();
@@ -2369,6 +2378,15 @@
         renderMessage('Brak zgłoszeń do tego zadania.');
         return;
       }
+      const animateIds = new Set();
+      for (const item of items) {
+        const atMax = isMaxScoreSubmission(item);
+        if (submissionsRenderedOnce && atMax && !lastMaxScore.get(item.id)) {
+          animateIds.add(item.id);
+        }
+        lastMaxScore.set(item.id, atMax);
+      }
+      submissionsRenderedOnce = true;
       listEl.replaceChildren();
       const variants = { ok: 'success', error: 'danger', warn: 'warning', info: 'info', neutral: 'secondary' };
       const makeSpinner = () => {
@@ -2400,7 +2418,7 @@
         row.appendChild(when);
 
         const line = document.createElement('div');
-        line.className = 'd-flex align-items-center justify-content-between gap-2';
+        line.className = 'd-flex align-items-center justify-content-between gap-2 szkpp-subs-line';
 
         const status = document.createElement('span');
         status.className =
@@ -2416,11 +2434,19 @@
 
         const badge = document.createElement('span');
         if (item.resultPending) {
-          badge.className = 'badge text-bg-secondary d-inline-flex align-items-center';
+          badge.className = 'badge text-bg-secondary d-inline-flex align-items-center szkpp-score-badge';
           badge.appendChild(makeSpinner());
         } else {
-          badge.className = 'badge text-bg-' + scoreBadgeVariant(item);
+          badge.className = 'badge text-bg-' + scoreBadgeVariant(item) + ' szkpp-score-badge';
           badge.textContent = item.score || '—';
+          if (animateIds.has(item.id)) {
+            badge.classList.add('szkpp-pill-lift');
+            const clearLift = () => badge.classList.remove('szkpp-pill-lift');
+            badge.addEventListener('animationend', (event) => {
+              if (event.animationName === 'szkpp-pill-lift') clearLift();
+            });
+            window.setTimeout(clearLift, 1500);
+          }
         }
         if (item.href) {
           const link = document.createElement('a');

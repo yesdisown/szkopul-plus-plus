@@ -3134,3 +3134,93 @@ html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-code-editor .szkpp-s
   caret-color: #e8eaed !important;
   box-shadow: none !important;
 }
+
+/* Max score celebration in the submissions list. */
+.szkpp-subs-line {
+  min-height: 22px;
+}
+
+.szkpp-subs .badge .szkpp-spinner {
+  width: 12px;
+  height: 12px;
+}
+
+.szkpp-subs .szkpp-score-badge {
+  min-width: 38px;
+  justify-content: center;
+}
+
+.szkpp-subs .badge.szkpp-pill-lift {
+  position: relative;
+  clip-path: inset(0 round var(--bs-border-radius, 0.375rem));
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
+  animation: szkpp-pill-lift 1180ms cubic-bezier(0.2, 0.68, 0.22, 1) both;
+}
+
+.szkpp-subs .badge.szkpp-pill-lift::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  background: linear-gradient(108deg, transparent 35%, rgba(255, 255, 255, 0.5) 49%, rgba(255, 255, 255, 0.08) 57%, transparent 67%);
+  transform: translateX(-150%);
+  opacity: 0;
+  animation: szkpp-pill-sheen 1180ms cubic-bezier(0.3, 0.12, 0.28, 1) both;
+  pointer-events: none;
+}
+
+@keyframes szkpp-pill-lift {
+  0% {
+    transform: perspective(220px) translateZ(0) rotateX(0deg) scale(1);
+    filter: brightness(1);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0), inset 0 0 0 rgba(255, 255, 255, 0), inset 0 0 0 rgba(0, 0, 0, 0);
+  }
+  28% {
+    transform: perspective(220px) translateZ(32px) rotateX(-7deg) scale(1.035);
+    filter: brightness(1.14);
+    box-shadow: 0 13px 19px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+  }
+  66% {
+    transform: perspective(220px) translateZ(29px) rotateX(-6deg) scale(1.03);
+    filter: brightness(1.1);
+    box-shadow: 0 10px 16px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+  }
+  86% {
+    transform: perspective(220px) translateZ(5px) rotateX(-1deg) scale(1.008);
+    filter: brightness(1.03);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22), inset 0 0 0 rgba(255, 255, 255, 0), inset 0 0 0 rgba(0, 0, 0, 0);
+  }
+  100% {
+    transform: perspective(220px) translateZ(0) rotateX(0deg) scale(1);
+    filter: brightness(1);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0), inset 0 0 0 rgba(255, 255, 255, 0), inset 0 0 0 rgba(0, 0, 0, 0);
+  }
+}
+
+@keyframes szkpp-pill-sheen {
+  0%,
+  24% {
+    transform: translateX(-150%);
+    opacity: 0;
+  }
+  34% {
+    opacity: 1;
+  }
+  74% {
+    transform: translateX(150%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(150%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .szkpp-subs .badge.szkpp-pill-lift {
+    animation: none;
+  }
+  .szkpp-subs .badge.szkpp-pill-lift::after {
+    animation: none;
+  }
+}
