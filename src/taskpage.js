@@ -403,14 +403,6 @@
         if (r.page !== undefined && r.page !== row.page) break;
         if (r.segs.length >= 2 && pdfHeaderMatch(r.segs[0].text, r.segs[1].text)) break;
         if (block.length && block[block.length - 1].y - r.y > 48) break;
-        if (
-          r.segs.some(
-            (segment) => segment.x < boundary - 1 && Number.isFinite(segment.x2) && segment.x2 > boundary + 1
-          )
-        ) {
-          stopY = r.y;
-          break;
-        }
         const textAll = r.text;
         const nt = normalizeForMatch(textAll);
         if (isFootnoteLine(textAll)) {
@@ -1070,7 +1062,8 @@
     }
 
     function footerKey(text) {
-      return normalizeForMatch(text).replace(/\s+/g, ' ').trim();
+      const norm = normalizeCropText(text);
+      return /[a-z]/.test(norm) ? norm : '';
     }
 
     const headerOcc = new Map();
@@ -1154,7 +1147,7 @@
       const footerLines = page.lines.filter((line, lineIndex) => {
         if (line.yFrac < 0.78 || !line.text.trim()) return false;
         const fkey = footerKey(line.text);
-        const occurrences = footerOcc.get(fkey);
+        const occurrences = fkey ? footerOcc.get(fkey) : null;
         if (
           occurrences &&
           occurrences.some(
