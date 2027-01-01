@@ -2311,12 +2311,98 @@ body.szkpp-task-contest .szkpp-task-panel {
   text-align: center;
 }
 
-.szkpp-submit-code {
+.szkpp-code-editor {
+  position: relative;
+  border-radius: 4px;
+  background: var(--bs-tertiary-bg, #f8f9fa);
+}
+
+.szkpp-code-highlight {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--bs-body-color, #212529);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre;
+  tab-size: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.szkpp-code-highlight code {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  white-space: inherit;
+  overflow: visible;
+}
+
+.szkpp-code-editor .szkpp-submit-code {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
   min-height: 140px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.125));
+  border-radius: 4px;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--bs-body-color, #212529);
+  -webkit-text-fill-color: transparent;
+  white-space: pre;
+  overflow: auto;
   resize: vertical;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   font-size: 12.5px;
   line-height: 1.45;
+  tab-size: 4;
+}
+
+.szkpp-code-editor .szkpp-submit-code::placeholder {
+  color: var(--bs-secondary-color, #6c757d);
+  -webkit-text-fill-color: var(--bs-secondary-color, #6c757d);
+  opacity: 1;
+}
+
+.szkpp-code-editor .szkpp-submit-code::selection {
+  background: rgba(13, 110, 253, 0.25);
+  color: transparent;
+}
+
+.szkpp-code-editor .szkpp-submit-code:focus {
+  border-color: var(--bs-link-color, #0d6efd);
+  outline: 2px solid rgba(13, 110, 253, 0.25);
+  outline-offset: 0;
+}
+
+.szkpp-tok-comment {
+  color: #6c757d;
+  font-style: italic;
+}
+
+.szkpp-tok-string {
+  color: #157347;
+}
+
+.szkpp-tok-number {
+  color: #0550ae;
+}
+
+.szkpp-tok-keyword {
+  color: #8250df;
 }
 
 .szkpp-submit-status {
@@ -2985,4 +3071,53 @@ html.szkpp-newyear .szkpp-whatsnew-card {
   border-color: #202024;
   background: #000;
   color: #e8eaed;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-code-editor {
+  background-color: #272c2f;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-code-highlight {
+  border-color: #3d464a;
+  color: #d1cdc7;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-code-editor .szkpp-submit-code {
+  border-color: #3d464a;
+  caret-color: #d1cdc7;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-code-editor .szkpp-submit-code::placeholder {
+  color: #a29c92;
+  -webkit-text-fill-color: #a29c92;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-tok-comment {
+  color: #a29c92;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-tok-string {
+  color: #7ee787;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-tok-number {
+  color: #79c0ff;
+}
+
+html[data-darkreader-scheme="dark"] .szkpp-tok-keyword {
+  color: #d2a8ff;
+}
+
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-code-editor {
+  background-color: #15151a;
+}
+
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-code-highlight {
+  border-color: #2c2c35;
+  color: #e8eaed;
+}
+
+html.szkpp-black-dark[data-darkreader-scheme="dark"] .szkpp-code-editor .szkpp-submit-code {
+  border-color: #2c2c35;
+  caret-color: #e8eaed;
 }

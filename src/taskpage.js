@@ -2551,6 +2551,78 @@
     };
   }
 
+  const CODE_KEYWORDS = new Set(
+    (
+      'if else elif for while do switch case default break continue return function def class struct enum union ' +
+      'typedef const constexpr static public private protected namespace using import from as new delete try catch ' +
+      'except finally raise throw yield lambda with pass in is not and or true false True False null nullptr None ' +
+      'void int long short float double char bool string auto begin end program procedure var array of record type ' +
+      'then repeat until uses interface implementation integer real boolean'
+    ).split(' ')
+  );
+
+  function escapeCodeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (ch) => {
+      if (ch === '&') return '&amp;';
+      if (ch === '<') return '&lt;';
+      if (ch === '>') return '&gt;';
+      if (ch === '"') return '&quot;';
+      return '&#39;';
+    });
+  }
+
+  function codeLanguageFamily(label) {
+    const value = normalizeForMatch(label || '');
+    if (/python/.test(value)) return 'python';
+    if (/pascal/.test(value)) return 'pascal';
+    return 'c';
+  }
+
+  function highlightCodeHtml(code, family) {
+    if (!code) return '';
+    const patterns = [];
+    const add = (cls, src) => patterns.push([cls, src]);
+    if (family === 'python') {
+      add('comment', '#[^\\n]*');
+      add('string', '"""[\\s\\S]*?"""');
+      add('string', "'{3}[\\s\\S]*?'{3}");
+    } else if (family === 'pascal') {
+      add('comment', '//[^\\n]*');
+      add('comment', '\\{[\\s\\S]*?\\}');
+      add('comment', '\\(\\*[\\s\\S]*?\\*\\)');
+    } else {
+      add('comment', '//[^\\n]*');
+      add('comment', '/\\*[\\s\\S]*?\\*/');
+      add('keyword', '#\\s*[a-z]+');
+    }
+    add('string', '"(?:\\\\.|[^"\\\\])*"');
+    add('string', "'(?:\\\\.|[^'\\\\])*'");
+    add('number', '\\b\\d+(?:\\.\\d+)?\\b');
+    add('keyword', '\\b(?:' + Array.from(CODE_KEYWORDS).sort((a, b) => b.length - a.length).join('|') + ')\\b');
+    let re;
+    try {
+      re = new RegExp(patterns.map(([, src]) => '(' + src + ')').join('|'), 'g');
+    } catch (err) {
+      return escapeCodeHtml(code);
+    }
+    let html = '';
+    let last = 0;
+    let match;
+    while ((match = re.exec(code))) {
+      if (!match[0]) {
+        re.lastIndex++;
+        continue;
+      }
+      html += escapeCodeHtml(code.slice(last, match.index));
+      const groupIndex = match.slice(1).findIndex((value) => value !== undefined);
+      const cls = patterns[groupIndex] ? patterns[groupIndex][0] : 'plain';
+      html += '<span class="szkpp-tok-' + cls + '">' + escapeCodeHtml(match[0]) + '</span>';
+      last = re.lastIndex;
+    }
+    html += escapeCodeHtml(code.slice(last));
+    return html;
+  }
+
   function createSubmitSection(ctx, container, options) {
     const onSubmitted = options && typeof options.onSubmitted === 'function' ? options.onSubmitted : null;
     container.innerHTML = `
@@ -2563,7 +2635,10 @@
           </div>
           <div class="szkpp-submit-sep">lub wklej kod</div>
           <div class="szkpp-submit-field" data-code-field>
-            <textarea class="form-control form-control-sm szkpp-submit-code" rows="7" spellcheck="false" placeholder="Kod źródłowy…" aria-label="Kod źródłowy"></textarea>
+            <div class="szkpp-code-editor">
+              <pre class="szkpp-code-highlight" aria-hidden="true"><code class="szkpp-code-highlight-code"></code></pre>
+              <textarea class="form-control form-control-sm szkpp-submit-code" rows="7" spellcheck="false" wrap="off" placeholder="Kod źródłowy…" aria-label="Kod źródłowy"></textarea>
+            </div>
           </div>
           <div class="szkpp-submit-field szkpp-submit-lang" hidden>
             <label class="szkpp-submit-label">Język programowania</label>
@@ -2579,6 +2654,8 @@
     const codeField = container.querySelector('[data-code-field]');
     const fileInput = container.querySelector('.szkpp-submit-file');
     const codeInput = container.querySelector('.szkpp-submit-code');
+    const highlightEl = container.querySelector('.szkpp-code-highlight');
+    const highlightCodeEl = container.querySelector('.szkpp-code-highlight-code');
     const langWrap = container.querySelector('.szkpp-submit-lang');
     const langSelect = container.querySelector('.szkpp-submit-lang-select');
     const submitBtn = container.querySelector('.szkpp-submit-btn');
@@ -2590,24 +2667,216 @@
     let loggedOut = !isLoggedIn();
     let submitting = false;
     let loadPromise = null;
+    let draftTimer = 0;
+    let lastHighlightedCode = null;
+    let lastHighlightedFamily = null;
     const draftKey = 'szkpp.draft:' + ctx.draftKey;
+    const langKey = 'szkpp.lang';
+    const bracketPairs = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
+    const closingChars = new Set([')', ']', '}', '"', "'"]);
+
     try {
-      const saved = sessionStorage.getItem(draftKey);
-      if (saved) codeInput.value = saved;
+      const saved = localStorage.getItem(draftKey) || sessionStorage.getItem(draftKey);
+      if (saved) {
+        codeInput.value = saved;
+        if (!localStorage.getItem(draftKey)) localStorage.setItem(draftKey, saved);
+      }
     } catch (err) {
       /* storage can be unavailable */
     }
 
-    function saveDraft() {
+    function flushDraft() {
+      if (draftTimer) {
+        window.clearTimeout(draftTimer);
+        draftTimer = 0;
+      }
       try {
-        if (codeInput.value) sessionStorage.setItem(draftKey, codeInput.value);
-        else sessionStorage.removeItem(draftKey);
+        if (codeInput.value && codeInput.value.length <= 500000) localStorage.setItem(draftKey, codeInput.value);
+        else if (!codeInput.value) localStorage.removeItem(draftKey);
+        sessionStorage.removeItem(draftKey);
       } catch (err) {
         /* ignore */
       }
     }
 
-    codeInput.addEventListener('input', saveDraft);
+    function saveDraft() {
+      if (draftTimer) window.clearTimeout(draftTimer);
+      draftTimer = window.setTimeout(flushDraft, 250);
+    }
+
+    function clearDraft() {
+      if (draftTimer) {
+        window.clearTimeout(draftTimer);
+        draftTimer = 0;
+      }
+      try {
+        localStorage.removeItem(draftKey);
+        sessionStorage.removeItem(draftKey);
+      } catch (err) {
+        /* ignore */
+      }
+    }
+
+    function selectedLangLabel() {
+      const option = langSelect.options[langSelect.selectedIndex];
+      return option ? option.textContent || '' : '';
+    }
+
+    function loadSavedLang() {
+      try {
+        const raw = localStorage.getItem(langKey);
+        if (!raw || !langSelect.options.length) return;
+        const saved = JSON.parse(raw);
+        if (!saved || typeof saved !== 'object') return;
+        let option = Array.from(langSelect.options).find((opt) => opt.value === saved.value && opt.value !== '');
+        if (!option && saved.label) {
+          option = Array.from(langSelect.options).find(
+            (opt) => opt.value !== '' && normalizeForMatch(opt.textContent) === normalizeForMatch(saved.label)
+          );
+        }
+        if (option) langSelect.value = option.value;
+      } catch (err) {
+        /* ignore */
+      }
+    }
+
+    function saveLang() {
+      if (!langSelect.value) return;
+      try {
+        localStorage.setItem(
+          langKey,
+          JSON.stringify({ value: langSelect.value, label: clean(selectedLangLabel()) })
+        );
+      } catch (err) {
+        /* ignore */
+      }
+    }
+
+    function updateHighlight(force) {
+      const code = codeInput.value;
+      const family = codeLanguageFamily(selectedLangLabel());
+      if (!force && code === lastHighlightedCode && family === lastHighlightedFamily) return;
+      lastHighlightedCode = code;
+      lastHighlightedFamily = family;
+      highlightCodeEl.innerHTML = highlightCodeHtml(code, family);
+      syncHighlightScroll();
+    }
+
+    function syncHighlightScroll() {
+      highlightEl.scrollTop = codeInput.scrollTop;
+      highlightEl.scrollLeft = codeInput.scrollLeft;
+    }
+
+    function replaceCodeRange(start, end, text, selStart, selEnd) {
+      codeInput.setRangeText(text, start, end, 'end');
+      const nextStart = selStart === undefined ? start + text.length : selStart;
+      const nextEnd = selEnd === undefined ? nextStart : selEnd;
+      codeInput.setSelectionRange(nextStart, nextEnd);
+      updateHighlight();
+      saveDraft();
+    }
+
+    function indentCodeLines(outdent) {
+      const value = codeInput.value;
+      const start = codeInput.selectionStart;
+      const end = codeInput.selectionEnd;
+      if (start === end && outdent) {
+        const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+        const lineEnd = value.indexOf('\n', start) === -1 ? value.length : value.indexOf('\n', start);
+        const line = value.slice(lineStart, lineEnd);
+        const match = line.match(/^( {1,4}|\t)/);
+        if (!match) return;
+        replaceCodeRange(lineStart, lineStart + match[0].length, '', lineStart, lineStart);
+        return;
+      }
+      const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+      let lineEnd = value.indexOf('\n', end);
+      if (lineEnd === -1) lineEnd = value.length;
+      const block = value.slice(lineStart, lineEnd);
+      const nextBlock = block
+        .split('\n')
+        .map((line) => (outdent ? line.replace(/^( {1,4}|\t)/, '') : '    ' + line))
+        .join('\n');
+      replaceCodeRange(lineStart, lineEnd, nextBlock, lineStart, lineStart + nextBlock.length);
+    }
+
+    codeInput.addEventListener('input', () => {
+      updateHighlight();
+      saveDraft();
+    });
+    codeInput.addEventListener('scroll', syncHighlightScroll);
+    codeInput.addEventListener('keydown', (event) => {
+      const mod = event.ctrlKey || event.metaKey;
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        if (event.shiftKey) {
+          indentCodeLines(true);
+        } else if (codeInput.selectionStart === codeInput.selectionEnd) {
+          const start = codeInput.selectionStart;
+          replaceCodeRange(start, codeInput.selectionEnd, '    ');
+        } else {
+          indentCodeLines(false);
+        }
+        return;
+      }
+      if (mod && !event.altKey && event.key.toLowerCase() === 's' && !event.shiftKey) {
+        event.preventDefault();
+        flushDraft();
+        return;
+      }
+      if (mod && event.key === 'Enter') {
+        event.preventDefault();
+        form.requestSubmit();
+        return;
+      }
+      if (mod || event.altKey) return;
+      const start = codeInput.selectionStart;
+      const end = codeInput.selectionEnd;
+      const value = codeInput.value;
+      if (event.key === 'Backspace' && start === end && start > 0 && end < value.length) {
+        const before = value[start - 1];
+        const after = value[start];
+        if (bracketPairs[before] === after) {
+          event.preventDefault();
+          replaceCodeRange(start - 1, start + 1, '', start - 1, start - 1);
+          return;
+        }
+      }
+      if (closingChars.has(event.key) && start === end && value[start] === event.key) {
+        event.preventDefault();
+        codeInput.setSelectionRange(start + 1, start + 1);
+        return;
+      }
+      if (Object.prototype.hasOwnProperty.call(bracketPairs, event.key)) {
+        event.preventDefault();
+        const close = bracketPairs[event.key];
+        if (start !== end) {
+          const selected = value.slice(start, end);
+          replaceCodeRange(start, end, event.key + selected + close, start + 1, end + 1);
+        } else {
+          replaceCodeRange(start, end, event.key + close, start + 1, start + 1);
+        }
+        return;
+      }
+      if (event.key === 'Enter' && start === end) {
+        event.preventDefault();
+        const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+        const lineBefore = value.slice(lineStart, start);
+        const baseIndent = (lineBefore.match(/^[ \t]*/) || [''])[0];
+        const trimmed = lineBefore.replace(/\s+$/, '');
+        const nextChar = value[start];
+        const opensBlock = /[{(\[]$/.test(trimmed);
+        const indent = baseIndent + (opensBlock ? '    ' : '');
+        if (opensBlock && nextChar === '}') {
+          const text = '\n' + indent + '\n' + baseIndent;
+          replaceCodeRange(start, end, text, start + 1 + indent.length, start + 1 + indent.length);
+        } else {
+          const text = '\n' + indent;
+          replaceCodeRange(start, end, text, start + text.length, start + text.length);
+        }
+      }
+    });
+    window.addEventListener('pagehide', flushDraft);
 
     function setStatus(text, kind, linkHref, linkText) {
       statusEl.replaceChildren();
@@ -2668,9 +2937,11 @@
           langSelect.appendChild(el);
         }
         langWrap.hidden = false;
+        loadSavedLang();
       } else {
         langWrap.hidden = true;
       }
+      updateHighlight(true);
       submitBtn.disabled = submitting;
     }
 
@@ -2824,6 +3095,7 @@
           const span = document.createElement('span');
           span.textContent = 'Wysłano rozwiązanie.';
           statusEl.appendChild(span);
+          if (!file) clearDraft();
           if (onSubmitted) onSubmitted();
         } else {
           setStatus('Nie udało się wysłać rozwiązania.', 'error', ctx.nativeSubmitUrl, 'Otwórz stronę wysyłania');
@@ -2836,16 +3108,22 @@
       }
     }
 
+    langSelect.addEventListener('change', () => {
+      saveLang();
+      updateHighlight(true);
+    });
     form.addEventListener('submit', handleSubmit);
     fileInput.addEventListener('change', () => {
       if (!fileInput.files || !fileInput.files[0] || !config || !config.langOptions.length) return;
-      if (langSelect.value) return;
       const name = fileInput.files[0].name.toLowerCase();
       const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1) : '';
       const map = { c: /^C\b/i, cpp: /C\+\+/i, cc: /C\+\+/i, pas: /Pascal/i, py: /Python/i, rs: /Rust/i };
       if (map[ext]) {
         const option = Array.from(langSelect.options).find((opt) => map[ext].test(opt.textContent));
-        if (option) langSelect.value = option.value;
+        if (option) {
+          langSelect.value = option.value;
+          updateHighlight(true);
+        }
       }
     });
 
