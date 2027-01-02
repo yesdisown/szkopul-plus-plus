@@ -24,4 +24,4 @@ Aktualizacja: podmień pliki i użyj **Reload** w `about:debugging` albo załadu
 
 ### Instalacja na stałe
 
-Zwykły Firefox instaluje na stałe tylko podpisane rozszerzenia z AMO. Plik `.xpi` z GitHub Releases jest niepodpisany, więc standardowo posłuży do instalacji tymczasowej lub testów. Jeśli używasz wersji Firefoksa, która pozwala na `xpinstall.signatures.required = false`, możesz otworzyć `.xpi` przez `about:addons` → koło zębate → **Install Add-on From File**.
+Zainstaluj z [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/szkopul/). Zwykły Firefox instaluje na stałe tylko podpisane rozszerzenia z AMO. Plik `.xpi` z GitHub Releases jest niepodpisany, więc standardowo posłuży do instalacji tymczasowej lub testów. Jeśli używasz wersji Firefoksa, która pozwala na `xpinstall.signatures.required = false`, możesz otworzyć `.xpi` przez `about:addons` → koło zębate → **Install Add-on From File**.

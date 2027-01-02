@@ -4,7 +4,7 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl)
 
 [![GitHub release](https://img.shields.io/github/v/release/yesdisown/szkopul-plus-plus)](https://github.com/yesdisown/szkopul-plus-plus/releases)
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/v/oclfdealdkaggicjhckpohkkjedbhekf?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/szkopu%C5%82%2B%2B/oclfdealdkaggicjhckpohkkjedbhekf)
-[![Firefox Add-ons](https://img.shields.io/badge/firefox%20add--on-pending%20review-FF7139?logo=firefoxbrowser&logoColor=white)](#instalacja)
+[![Firefox Add-ons](https://img.shields.io/amo/v/szkopul?logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/szkopul/)
 
 ## Funkcje:
 
@@ -68,7 +68,7 @@ Usprawnienia QoL dla [Szkopuła](https://szkopul.edu.pl)
 
 [<img src="https://cdn.simpleicons.org/googlechrome/4285F4" width="16" height="16" alt=""> Chrome Web Store](https://chromewebstore.google.com/detail/szkopu%C5%82%2B%2B/oclfdealdkaggicjhckpohkkjedbhekf)
 
-<img src="https://cdn.simpleicons.org/firefoxbrowser/FF7139" width="16" height="16" alt=""> Firefox Add-ons: w trakcie review, na razie [instalacja ręczna](#instalacja-ręczna)
+[<img src="https://cdn.simpleicons.org/firefoxbrowser/FF7139" width="16" height="16" alt=""> Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/szkopul/)
 
 ## Instalacja ręczna
 
